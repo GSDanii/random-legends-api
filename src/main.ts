@@ -11,7 +11,7 @@ async function bootstrap(): Promise<void> {
       AppModule.register(env),
       APP_OPTIONS,
     );
-    configureApp(app);
+    configureApp(app, env);
     await app.listen(env.PORT);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : 'Startup failed'}\n`);

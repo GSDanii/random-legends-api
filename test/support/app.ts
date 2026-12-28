@@ -9,11 +9,12 @@ import { resetDatabase } from './database';
 export async function createTestApp(
   overrides: NodeJS.ProcessEnv = {},
 ): Promise<NestExpressApplication> {
+  const env = parseEnv({ ...process.env, ...overrides });
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule.register(parseEnv({ ...process.env, ...overrides }))],
+    imports: [AppModule.register(env)],
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>(APP_OPTIONS);
-  configureApp(app);
+  configureApp(app, env);
   await app.init();
 
   const dataSource = app.get(DataSource);
