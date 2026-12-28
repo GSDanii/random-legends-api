@@ -181,6 +181,8 @@ const toParticipant = (player: RiotParticipantDto, number: number): MatchPartici
     deaths: player.deaths,
     assists: player.assists,
     minions: player.totalMinionsKilled + player.neutralMinionsKilled,
+    damage: player.totalDamageDealtToChampions,
+    gold: player.goldEarned,
     itemIds: [item0, item1, item2, item3, item4, item5, roleBoundItem, item6].filter(
       (item) => item !== 0,
     ),

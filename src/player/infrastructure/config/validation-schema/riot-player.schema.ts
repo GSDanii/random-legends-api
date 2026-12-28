@@ -54,6 +54,8 @@ const participant = Joi.object<RiotParticipantDto, true>({
   assists: count(),
   totalMinionsKilled: count(),
   neutralMinionsKilled: count(),
+  totalDamageDealtToChampions: count(),
+  goldEarned: count(),
   item0: count(),
   item1: count(),
   item2: count(),
