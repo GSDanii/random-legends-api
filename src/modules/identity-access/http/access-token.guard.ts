@@ -4,7 +4,7 @@ import type { AuthenticatedRequest } from '../../../http/auth/current-user.decor
 import { IS_PUBLIC } from '../../../http/auth/public.decorator';
 import { AppErrorException } from '../../../http/app-error.exception';
 import type { AccessTokenVerifier } from '../application/ports/access-token';
-import { unauthenticated } from '../domain/errors';
+import { unauthenticated } from '../../../building-blocks/domain/app-error';
 
 export class AccessTokenGuard implements CanActivate {
   constructor(

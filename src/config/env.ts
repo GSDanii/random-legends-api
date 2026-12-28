@@ -11,9 +11,21 @@ const envSchema = z.object({
   JWT_AUDIENCE: z.string().min(1).default('random-legends-api'),
   // Requests per minute and IP address on each of register, login and refresh.
   AUTH_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
+  DATA_DRAGON_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('https://ddragon.leagueoflegends.com')
+    // The source is public, and the URL shows up in image links and error messages.
+    .refine((url) => {
+      const parsed = URL.parse(url);
+      return !parsed?.username && !parsed?.password;
+    })
+    .transform((url) => url.replace(/\/+$/, '')),
 });
 
+const syncEnvSchema = envSchema.pick({ DATABASE_URL: true, DATA_DRAGON_URL: true });
+
 export type Env = z.infer<typeof envSchema>;
+export type SyncEnv = z.infer<typeof syncEnvSchema>;
 
 // Messages carry variable names only, never their values.
 function parse<T>(schema: z.ZodType<T>, source: NodeJS.ProcessEnv): T {
@@ -38,6 +50,15 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
 export function loadEnv(): Env {
   loadDotEnv();
   return parseEnv(process.env);
+}
+
+export function parseSyncEnv(source: NodeJS.ProcessEnv): SyncEnv {
+  return parse(syncEnvSchema, source);
+}
+
+export function loadSyncEnv(): SyncEnv {
+  loadDotEnv();
+  return parseSyncEnv(process.env);
 }
 
 export function loadDatabaseUrl(): string {

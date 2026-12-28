@@ -36,6 +36,25 @@ const boundaries = (files, forbiddenSegments, levelsToSrc) => ({
 
 const outerLayers = ['infrastructure', 'http', 'config', 'database'];
 
+// Outer layers may use libraries, but not the code of another context. Listed before the layer rules,
+// which replace this one in domain and application.
+const isolation = (context, otherContexts) => ({
+  files: [`src/modules/${context}/**/*.ts`],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: `^\\..*/(${otherContexts.join('|')})(/|$)`,
+            message: 'A module cannot import the code of another one.',
+          },
+        ],
+      },
+    ],
+  },
+});
+
 const layerRules = (scope, otherContexts, levelsToSrc) => [
   boundaries(
     [`${scope}/domain/**/*.ts`],
@@ -59,13 +78,13 @@ export default defineConfig(
     },
   },
   ...layerRules('src/building-blocks', ['modules'], 2),
-  ...contexts.flatMap((context) =>
-    layerRules(
-      `src/modules/${context}`,
-      ['modules', ...contexts.filter((other) => other !== context)],
-      3,
-    ),
-  ),
+  ...contexts.flatMap((context) => {
+    const others = contexts.filter((other) => other !== context);
+    return [
+      ...(others.length > 0 ? [isolation(context, others)] : []),
+      ...layerRules(`src/modules/${context}`, ['modules', ...others], 3),
+    ];
+  }),
   {
     files: ['**/*.{js,mjs}'],
     extends: [tseslint.configs.disableTypeChecked],

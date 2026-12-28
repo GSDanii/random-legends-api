@@ -1,7 +1,6 @@
 import type { QueryHandler } from '../../../../building-blocks/application/query-handler';
-import type { AppError } from '../../../../building-blocks/domain/app-error';
+import { type AppError, unauthenticated } from '../../../../building-blocks/domain/app-error';
 import { err, ok, type Result } from '../../../../building-blocks/domain/result';
-import { unauthenticated } from '../../domain/errors';
 import type { CurrentUser, CurrentUserFinder } from '../ports/current-user.finder';
 
 export interface GetCurrentUserQuery {

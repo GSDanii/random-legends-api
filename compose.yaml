@@ -51,6 +51,18 @@ services:
       db:
         condition: service_healthy
 
+  # Fills the catalog and exits: `docker compose run --rm sync`. Apart from `up`, so the API starts
+  # when Riot is down.
+  sync:
+    <<: *app
+    profiles: [tools]
+    pull_policy: never
+    command: ['node', 'dist/catalog-sync.js']
+    environment: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   api:
     <<: *app
     pull_policy: never

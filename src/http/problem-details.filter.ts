@@ -20,6 +20,7 @@ const STATUS_BY_KIND: Record<AppErrorKind, HttpStatus> = {
   forbidden: HttpStatus.FORBIDDEN,
   'not-found': HttpStatus.NOT_FOUND,
   conflict: HttpStatus.CONFLICT,
+  unavailable: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 // Errors raised by Express middleware, such as the body parser.

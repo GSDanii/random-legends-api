@@ -1,0 +1,120 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DataSource } from 'typeorm';
+import { parseSyncEnv } from '../src/config/env';
+import { syncCatalog } from '../src/modules/champions/sync-catalog';
+import { createTestApp } from './support/app';
+import { FakeDataDragon, item } from './support/data-dragon';
+import { resetDatabase } from './support/database';
+
+describe('Catalog synchronisation', () => {
+  const dataDragon = new FakeDataDragon();
+  let app: NestExpressApplication;
+  let database: DataSource;
+  let baseUrl: string;
+
+  const sync = () => syncCatalog(parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl }));
+
+  // xmin changes whenever a row is written, so equal snapshots mean nothing was touched.
+  const snapshot = () =>
+    Promise.all(
+      ['champions', 'champion_skins', 'items', 'catalog_sync'].map((table) =>
+        database.query<object[]>(
+          `SELECT xmin::text AS written_by, t.* FROM ${table} t ORDER BY t::text`,
+        ),
+      ),
+    );
+
+  beforeAll(async () => {
+    baseUrl = await dataDragon.start();
+    app = await createTestApp();
+    database = app.get(DataSource);
+  });
+
+  beforeEach(async () => {
+    dataDragon.reset();
+    await resetDatabase(database);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await dataDragon.stop();
+  });
+
+  it('stores champions, skins and usable items', async () => {
+    await expect(sync()).resolves.toEqual({
+      ok: true,
+      value: { status: 'synced', version: '1.0.0', champions: 4, items: 6 },
+    });
+
+    const [champions, skins, items] = await snapshot();
+    expect([champions?.length, skins?.length, items?.length]).toEqual([4, 5, 6]);
+  });
+
+  it('writes and downloads nothing for a version it already has', async () => {
+    await sync();
+    const before = await snapshot();
+    dataDragon.requests.length = 0;
+
+    await expect(sync()).resolves.toMatchObject({ ok: true, value: { status: 'unchanged' } });
+    expect(await snapshot()).toEqual(before);
+    expect(dataDragon.requests).toEqual(['/api/versions.json']);
+  });
+
+  it('keeps removed champions and retires removed items on a new version', async () => {
+    await sync();
+    dataDragon.version = '1.1.0';
+    delete dataDragon.data.champions['Annie'];
+    delete dataDragon.data.items['3035'];
+    dataDragon.data.items['3036'] = item('Dominik');
+
+    await expect(sync()).resolves.toMatchObject({ ok: true, value: { version: '1.1.0' } });
+
+    await expect(database.query('SELECT id FROM champions ORDER BY id')).resolves.toHaveLength(4);
+    await expect(
+      database.query('SELECT id, available FROM items WHERE id IN (3035, 3036) ORDER BY id'),
+    ).resolves.toEqual([
+      { id: 3035, available: false },
+      { id: 3036, available: true },
+    ]);
+  });
+
+  it.each([
+    ['an error status', () => (dataDragon.failing = true)],
+    ['an unexpected format', () => (dataDragon.data.champions['Annie'] = { id: 'Annie' })],
+    ['too few legendary items', () => delete dataDragon.data.items['3035']],
+  ])('keeps the previous catalog after %s', async (_case, breakSource) => {
+    await sync();
+    const before = await snapshot();
+    dataDragon.version = '1.1.0';
+    breakSource();
+
+    await expect(sync()).resolves.toMatchObject({ ok: false });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('rolls back everything when a write fails halfway', async () => {
+    await sync();
+    const before = await snapshot();
+    dataDragon.version = '1.1.0';
+    // Too large for the column, so it fails after champions and skins have been written.
+    dataDragon.data.items['3031'] = item('Edge', {
+      gold: { total: 3_000_000_000, purchasable: true },
+    });
+
+    await expect(sync()).rejects.toThrow('out of range');
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('lets only one of two simultaneous synchronisations write', async () => {
+    dataDragon.holdUntil = 2;
+
+    const results = await Promise.all([sync(), sync()]);
+
+    expect(results.map((result) => result.ok && result.value.status).sort()).toEqual([
+      'synced',
+      'unchanged',
+    ]);
+    const [champions, skins] = await snapshot();
+    expect([champions?.length, skins?.length]).toEqual([4, 5]);
+  });
+});

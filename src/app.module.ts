@@ -6,6 +6,7 @@ import { databaseOptions } from './database/database.options';
 import { HealthModule } from './http/health/health.module';
 import { HttpModule } from './http/http.module';
 import { loggerParams } from './http/logging';
+import { ChampionsModule } from './modules/champions/champions.module';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
 
 @Module({})
@@ -19,6 +20,7 @@ export class AppModule {
         HttpModule,
         HealthModule,
         IdentityAccessModule.register(env),
+        ChampionsModule.register(env),
       ],
     };
   }

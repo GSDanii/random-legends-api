@@ -14,3 +14,34 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
   if (tables.length === 0) return;
   await dataSource.query(`TRUNCATE ${tables.map((table) => table.name).join(', ')} CASCADE`);
 }
+
+/**
+ * Runs the queries one at a time and publishes version 9.9.9 after each, as a synchronisation
+ * finishing between two of them would. The previous version is restored afterwards.
+ */
+export async function withNewVersionAfterEachQuery(
+  dataSource: DataSource,
+  work: () => Promise<void>,
+): Promise<void> {
+  const { manager } = dataSource;
+  const query = manager.query.bind(manager);
+  const [synced] = await query<{ version: string }[]>('SELECT version FROM catalog_sync');
+  const publish = (version: string | undefined) =>
+    query('UPDATE catalog_sync SET version = $1', [version]);
+  let previous: Promise<unknown> = Promise.resolve();
+  const spy = jest.spyOn(manager, 'query').mockImplementation((sql, parameters) => {
+    const result = previous.then(async () => {
+      const rows = await query<unknown>(sql, parameters);
+      await publish('9.9.9');
+      return rows;
+    });
+    previous = result;
+    return result;
+  });
+  try {
+    await work();
+  } finally {
+    spy.mockRestore();
+    await publish(synced?.version);
+  }
+}

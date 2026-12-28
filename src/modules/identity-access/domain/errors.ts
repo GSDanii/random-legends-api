@@ -41,9 +41,3 @@ export const invalidRefreshToken: AppError = {
   code: 'invalid_refresh_token',
   message: 'The refresh token is not valid',
 };
-
-export const unauthenticated: AppError = {
-  kind: 'unauthorized',
-  code: 'unauthenticated',
-  message: 'A valid access token is required',
-};
