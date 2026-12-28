@@ -46,7 +46,7 @@ describe('Champions', () => {
       const response = await get('').expect(200);
 
       expect(response.body).toMatchObject({ page: 1, pageSize: 20, total: 4 });
-      expect((response.body as { items: unknown[] }).items[0]).toEqual({
+      expect((response.body as { items: object[] }).items[0]).toEqual({
         id: 'Ahri',
         name: 'Ahri',
         title: 'the Ahri',

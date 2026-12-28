@@ -15,7 +15,6 @@ export interface FoundRiotAccount {
 export interface LeagueEntry {
   readonly queue: RankedQueue;
   readonly tier: string;
-  /** Null in the tiers without divisions. */
   readonly division: string | null;
   readonly points: number;
   readonly wins: number;
@@ -28,17 +27,13 @@ export interface MatchIdCriteria {
   readonly count: number;
 }
 
-/** What Riot knows about players. */
 export abstract class RiotPlayerRepository {
   abstract findAccount(
     riotId: RiotId,
     platform: RiotPlayer['platform'],
   ): Promise<FoundRiotAccount | null>;
   abstract existsOnPlatform(player: RiotPlayer): Promise<boolean>;
-  /** Solo before flex. Empty when unranked. */
   abstract getLeague(player: RiotPlayer): Promise<LeagueEntry[]>;
-  /** The most recent first. */
   abstract getMatchIds(player: RiotPlayer, criteria: MatchIdCriteria): Promise<string[]>;
-  /** Null when Riot no longer has it or the player is not in it. */
   abstract getMatch(player: RiotPlayer, matchId: string): Promise<PlayedMatch | null>;
 }

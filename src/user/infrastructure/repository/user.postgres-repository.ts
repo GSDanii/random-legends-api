@@ -20,9 +20,8 @@ export class UserPostgresRepository extends UserRepository {
   }
 
   async existsByUsername(username: string): Promise<boolean> {
-    // The expression of the unique index, so it is used.
-    const rows = await this.dataSource.manager.query<unknown[]>(
-      `SELECT 1 FROM users WHERE lower(username) = lower($1)`,
+    const rows = await this.dataSource.manager.query<{ id: string }[]>(
+      `SELECT id FROM users WHERE lower(username) = lower($1)`,
       [username],
     );
     return rows.length > 0;

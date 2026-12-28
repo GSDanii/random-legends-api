@@ -7,7 +7,6 @@ export class RemoveFavouriteChampionHandler implements CommandHandler<RemoveFavo
   constructor(private readonly favourites: FavouriteChampionRepository) {}
 
   async handle({ userId, championId }: RemoveFavouriteChampionCommand): Promise<void> {
-    // Something that cannot be an id is not a favourite either.
     if (Champion.isId(championId)) await this.favourites.delete(userId, championId);
   }
 }

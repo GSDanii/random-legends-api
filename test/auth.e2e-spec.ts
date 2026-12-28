@@ -31,7 +31,7 @@ describe('Identity and access', () => {
   async function signIn() {
     await api.register(EMAIL, 'Ahri').expect(201);
     const response = await api.login(EMAIL).expect(200).expect('Cache-Control', 'no-store');
-    return tokensFrom(response.body);
+    return tokensFrom(response);
   }
 
   async function count(sql: string): Promise<number> {
@@ -135,7 +135,7 @@ describe('Identity and access', () => {
 
       const response = await api.login('AHRI@example.com').expect(200);
 
-      tokensFrom(response.body);
+      tokensFrom(response);
       expect(response.text).not.toContain(PASSWORD);
     });
 
@@ -189,7 +189,7 @@ describe('Identity and access', () => {
 
       const response = await api.refresh(first.refreshToken).expect(200);
 
-      const second = tokensFrom(response.body);
+      const second = tokensFrom(response);
       expect(second.refreshToken).not.toBe(first.refreshToken);
       await api.me(second.accessToken).expect(200);
       await api.refresh(second.refreshToken).expect(200);
@@ -227,7 +227,7 @@ describe('Identity and access', () => {
 
     it('revokes the whole session when a token is reused', async () => {
       const first = await signIn();
-      const second = tokensFrom((await api.refresh(first.refreshToken).expect(200)).body);
+      const second = tokensFrom(await api.refresh(first.refreshToken).expect(200));
 
       await expectRejected(first.refreshToken);
 
@@ -242,8 +242,8 @@ describe('Identity and access', () => {
 
       expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
       expect(await revokedSessions()).toBe(1);
-      const winner = responses.find((response) => response.status === 200);
-      await expectRejected(tokensFrom(winner?.body).refreshToken);
+      const [winner] = responses.filter((response) => response.status === 200).map(tokensFrom);
+      await expectRejected(winner?.refreshToken ?? '');
     });
 
     it('does not spend the token when its user cannot be read', async () => {
@@ -297,7 +297,6 @@ describe('Identity and access', () => {
       issuer: 'random-legends-api',
       audience: 'random-legends-api',
     } as const;
-    // Claims of a real user and session, so a 401 can only come from the changed option.
     const signForRealUser = async (
       options: { expiresIn?: number; issuer?: string; audience?: string } = {},
     ) => {

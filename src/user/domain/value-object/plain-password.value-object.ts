@@ -11,9 +11,7 @@ export class PlainPassword {
     this.#value = value;
   }
 
-  /** For callers to which a password of the wrong length is not an error of its own. */
   static parse(input: string): PlainPassword | null {
-    // Counted in code points, so an emoji is one character.
     const { length } = Array.from(input);
     return length < MIN_LENGTH || length > MAX_LENGTH ? null : new PlainPassword(input);
   }

@@ -4,7 +4,6 @@ import type {
   PostBuildRequest,
 } from '#community/infrastructure/controller/post/create-post/create-post.request';
 
-// Only the shape: lengths and the rules of a build belong to the domain, empty texts included.
 export const createPostSchema = Joi.object<CreatePostRequest, true>({
   title: Joi.string().allow(''),
   body: Joi.string().allow(''),

@@ -1,4 +1,3 @@
-/** The server a player plays on. */
 export enum RiotPlatform {
   Br1 = 'br1',
   Eun1 = 'eun1',

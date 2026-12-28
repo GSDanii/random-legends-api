@@ -35,13 +35,13 @@ describe('Player logs', () => {
 
   it('never show the key, the player id or the Riot ID', async () => {
     const { accessToken } = await signUp(app, 'alice');
-    const responses: unknown[] = [];
+    const responses: string[] = [];
     const send = async (method: 'get' | 'put', path: string, body?: object) => {
       const response = await request(app.getHttpServer())
         [method](path)
         .set('Authorization', `Bearer ${accessToken}`)
         .send(body);
-      responses.push(response.body);
+      responses.push(response.text);
       return response.status;
     };
     const link = (platform = 'euw1') =>

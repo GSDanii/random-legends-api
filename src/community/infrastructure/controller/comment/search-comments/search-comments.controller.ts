@@ -28,7 +28,6 @@ export class SearchCommentsController {
     @Query(new JoiRequestQueryParamValidationPipe(searchCommentsSchema))
     { cursor, limit }: SearchCommentsRequest,
   ) {
-    // One list per post. A UUID is the same post in either case.
     const cursorList = `comments:${postId.toLowerCase()}`;
     const after = decodeCursor(cursorList, cursor);
     const { items, next } = await this.searchComments.handle(

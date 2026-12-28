@@ -1,7 +1,3 @@
-/**
- * Keeps in memory what was loaded for a while. It holds the promise, so requests that arrive
- * together share one load, and forgets the ones that fail.
- */
 export class TtlCache<T> {
   private readonly entries = new Map<string, { value: Promise<T>; expiresAt: number }>();
 
@@ -24,7 +20,6 @@ export class TtlCache<T> {
   }
 
   private store(key: string, value: Promise<T>): void {
-    // A map iterates in insertion order, so the first key is the oldest one.
     this.entries.delete(key);
     this.entries.set(key, { value, expiresAt: Date.now() + this.ttlMs });
     const [oldest] = this.entries.keys();

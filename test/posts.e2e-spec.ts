@@ -26,9 +26,9 @@ interface PageBody {
   nextCursor: string | null;
 }
 
-// Chosen ids, so that the order between posts of the same instant is known.
 const postId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const cursorFor = (payload: unknown) => Buffer.from(JSON.stringify(payload)).toString('base64url');
+const cursorFor = (payload: object | string) =>
+  Buffer.from(JSON.stringify(payload)).toString('base64url');
 const validCursor = { list: 'posts', createdAt: '2026-01-01T00:00:00.000Z', id: MISSING_ID };
 
 describe('Posts', () => {
@@ -77,7 +77,6 @@ describe('Posts', () => {
       [postId(9000 + n), post, aliceId],
     );
 
-  /** Makes writing that item fail, to interrupt a write halfway. */
   const whileItemCannotBeSaved = async (itemId: number, work: () => Promise<void>) => {
     await database.query(
       `ALTER TABLE post_items ADD CONSTRAINT refuses_item CHECK (item_id <> ${itemId})`,
@@ -89,8 +88,10 @@ describe('Posts', () => {
     }
   };
 
-  /** Follows the cursors from the start, running `between` after the first page. */
-  const walk = async (query: string, between: () => Promise<unknown> = () => Promise.resolve()) => {
+  const walk = async (
+    query: string,
+    between: () => Promise<object | void> = () => Promise.resolve(),
+  ) => {
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
@@ -565,7 +566,6 @@ describe('Posts', () => {
       ['', 'posts_created_at_id_idx'],
       ['championId=Ahri&', 'posts_champion_id_created_at_id_idx'],
     ])('reads 10,000 posts through the index with ?%s', async (filter, index) => {
-      // The filtered champion is a rare one, as each is among the many of the real catalog.
       await database.query(
         `INSERT INTO posts (id, author_id, title, body, champion_id, created_at, updated_at)
          SELECT gen_random_uuid(), $1, 'Title', 'Body',
@@ -589,9 +589,7 @@ describe('Posts', () => {
         const plan = explained.map((row) => Object.values(row).join()).join('\n');
 
         expect(plan).toContain(`using ${index} on posts p`);
-        // The items of each post are sorted apart; the posts themselves must come out in order.
         expect(plan).not.toMatch(/Seq Scan on posts|Sort Key: p\./);
-        // The cursor is where the index starts, not a filter over what it reads.
         if (query.includes('cursor')) {
           expect(plan).toMatch(/Index Cond: .*ROW\(created_at, id\) </);
         }

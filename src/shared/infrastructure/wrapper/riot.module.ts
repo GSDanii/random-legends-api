@@ -5,7 +5,6 @@ import { RiotWrapper } from '#shared/infrastructure/wrapper/riot-wrapper';
 
 @Module({})
 export class RiotModule {
-  /** Register it once: the pause after a 429 has to be shared by everyone who calls Riot. */
   static register(env: Pick<Env, 'RIOT_API_KEY' | 'RIOT_API_URL'>): DynamicModule {
     return {
       module: RiotModule,

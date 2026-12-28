@@ -19,10 +19,6 @@ export class Comment {
     return new Comment(randomUUID(), input.postId, input.authorId, body, input.now);
   }
 
-  /**
-   * The author can delete the comment, and so can an administrator. Writing the post it is on
-   * gives no right over it.
-   */
   authorizeDeletion(actor: Actor): void {
     if (actor.userId !== this.authorId && actor.role !== 'ADMIN') {
       throw new NotCommentAuthorException();

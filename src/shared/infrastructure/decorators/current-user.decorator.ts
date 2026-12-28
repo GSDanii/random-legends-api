@@ -10,7 +10,7 @@ export interface AuthenticatedUser {
 export type AuthenticatedRequest = Request & { user?: AuthenticatedUser };
 
 export const CurrentUser = createParamDecorator(
-  (_data: unknown, context: ExecutionContext): AuthenticatedUser => {
+  (_data: undefined, context: ExecutionContext): AuthenticatedUser => {
     const { user } = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (!user) throw new Error('@CurrentUser() used on a public route');
     return user;

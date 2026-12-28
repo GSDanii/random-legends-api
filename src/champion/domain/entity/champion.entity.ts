@@ -1,6 +1,5 @@
 import type { ChampionSkin } from './champion-skin.entity';
 
-/** Reference data published by Riot, so it has no behaviour of its own. */
 export class Champion {
   private constructor(
     readonly id: string,
@@ -34,7 +33,6 @@ export class Champion {
     );
   }
 
-  // Anything else cannot be an id, and PostgreSQL rejects some characters outright.
   static isId(value: string): boolean {
     return /^[A-Za-z0-9]+$/.test(value);
   }

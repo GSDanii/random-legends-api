@@ -12,7 +12,7 @@ export class UpdatePostTypeOrmTransactionalService extends UpdatePostTransaction
     const { id, title, body, build, updatedAt } = post;
     return this.dataSource.transaction(async (manager) => {
       // First, so the post is locked before its items: two edits cannot mix theirs.
-      const [, affected] = await manager.query<[unknown[], number]>(
+      const [, affected] = await manager.query<[never[], number]>(
         `UPDATE posts SET title = $2, body = $3, champion_id = $4, updated_at = $5 WHERE id = $1`,
         [id, title, body, build?.championId ?? null, updatedAt],
       );

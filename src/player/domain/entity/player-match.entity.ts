@@ -1,6 +1,5 @@
 import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
 
-/** How a player did in a finished match. */
 export type PlayedMatch = Omit<PlayerMatch, 'userId' | 'puuid'>;
 
 export class PlayerMatch {
@@ -9,7 +8,6 @@ export class PlayerMatch {
   declare readonly id: string;
   declare readonly championKey: number;
   declare readonly queueId: number;
-  /** Null in modes without lanes. */
   declare readonly position: string | null;
   declare readonly win: boolean;
   declare readonly remake: boolean;

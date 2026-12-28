@@ -28,7 +28,6 @@ describe('DeleteCommentHandler', () => {
   });
 
   it.each([
-    // `author` wrote the post the comment is on, which gives no right over the comment.
     ['the author of the post', author],
     ['another user', stranger],
   ])('does not let %s delete it', async (_who, actor) => {

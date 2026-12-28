@@ -16,11 +16,9 @@ export class UpdatePostHandler implements CommandHandler<UpdatePostCommand> {
   ) {}
 
   async handle({ id, actor, content }: UpdatePostCommand): Promise<void> {
-    // Before the content: what cannot be a post is not found, whatever is sent to it.
     if (!isUuid(id)) throw new PostNotFoundException();
     const next = PostContent.create(content);
 
-    // The author of a post never changes, so checking the permission before writing is safe.
     const post = Post.rehydrate(await this.posts.get(id));
     post.edit(actor, next, new Date());
     await this.buildChecker.check(next.build);

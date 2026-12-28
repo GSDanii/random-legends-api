@@ -10,7 +10,6 @@ export const searchChampionsSchema = Joi.object<SearchChampionsRequest, true>({
   search: Joi.string()
     .allow('')
     .max(50)
-    // PostgreSQL text cannot hold a null character.
     .custom((value: string, helpers) =>
       value.includes('\u0000') ? helpers.error('any.invalid') : value,
     )

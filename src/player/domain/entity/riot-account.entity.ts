@@ -1,6 +1,5 @@
 import type { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
 
-/** The Riot account a user says is theirs: nothing proves it. */
 export class RiotAccount {
   private constructor(
     readonly userId: string,

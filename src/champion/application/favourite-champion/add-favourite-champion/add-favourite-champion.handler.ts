@@ -13,7 +13,6 @@ export class AddFavouriteChampionHandler implements CommandHandler<AddFavouriteC
   ) {}
 
   async handle({ userId, championId }: AddFavouriteChampionCommand): Promise<void> {
-    // Champions are never removed, so one that exists now still exists when saving.
     const exists = Champion.isId(championId) && (await this.champions.existsById(championId));
     if (!exists) throw new ChampionNotFoundException();
     await this.favourites.save(FavouriteChampion.create(userId, championId, new Date()));

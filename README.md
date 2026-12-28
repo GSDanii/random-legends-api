@@ -124,7 +124,7 @@ another one exports: that is how a post gets the name of its author without read
 
 Every use case has its own folder, with a command or a query, its handler and its unit test. To follow one
 through the layers, start with refreshing a session:
-[controller](src/user/infrastructure/controller/auth/refresh-session.controller.ts),
+[controller](src/user/infrastructure/controller/auth/refresh-session/refresh-session.controller.ts),
 [handler](src/user/application/auth/refresh-session/refresh-session.handler.ts),
 [entity](src/user/domain/entity/session.entity.ts) and
 [transaction](src/user/infrastructure/service/rotate-refresh-token.typeorm-transactional-service.ts).

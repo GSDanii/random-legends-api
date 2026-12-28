@@ -1,6 +1,5 @@
 import type { DataSource } from 'typeorm';
 
-/** Empties every table, refusing to touch anything but a test database. */
 export async function resetDatabase(dataSource: DataSource): Promise<void> {
   const [current] = await dataSource.query<{ name: string }[]>('SELECT current_database() AS name');
   if (!current?.name.endsWith('_test')) {
@@ -28,12 +27,12 @@ export async function withNewVersionAfterEachQuery(
   const [synced] = await query<{ version: string }[]>('SELECT version FROM catalog_sync');
   const publish = (version: string | undefined) =>
     query('UPDATE catalog_sync SET version = $1', [version]);
-  let previous: Promise<unknown> = Promise.resolve();
+  let previous: Promise<object[]> = Promise.resolve([]);
   const spy = jest.spyOn(manager, 'query').mockImplementation((sql, parameters) => {
     const turn = previous;
     const result = (async () => {
       await turn;
-      const rows = await query<unknown>(sql, parameters);
+      const rows = await query<object[]>(sql, parameters);
       await publish('9.9.9');
       return rows;
     })();
@@ -48,7 +47,6 @@ export async function withNewVersionAfterEachQuery(
   }
 }
 
-/** Deletes the row in a transaction that commits once the request is waiting for it. */
 export async function whileBeingDeleted<T>(
   dataSource: DataSource,
   table: 'posts' | 'comments',
@@ -61,8 +59,8 @@ export async function whileBeingDeleted<T>(
     await runner.query(`DELETE FROM ${table} WHERE id = $1`, [id]);
     const pending = send();
     for (let attempt = 0; attempt < 500; attempt += 1) {
-      const waiting = await dataSource.query<unknown[]>(
-        `SELECT 1 FROM pg_stat_activity
+      const waiting = await dataSource.query<{ pid: number }[]>(
+        `SELECT pid FROM pg_stat_activity
          WHERE datname = current_database() AND wait_event_type = 'Lock'`,
       );
       if (waiting.length > 0) break;

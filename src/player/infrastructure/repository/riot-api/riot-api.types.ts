@@ -1,19 +1,15 @@
-/** account-v1. Riot leaves the names out when the account has none. */
 export interface RiotAccountDto {
   puuid: string;
   gameName?: string;
   tagLine?: string;
 }
 
-/** summoner-v4. Only asked to know that the player exists on the platform. */
 export interface RiotSummonerDto {
   puuid: string;
 }
 
-/** league-v4, one per queue. */
 export interface RiotLeagueEntryDto {
   queueType: string;
-  /** Missing in queues without tiers. */
   tier?: string;
   rank?: string;
   leaguePoints: number;
@@ -21,7 +17,6 @@ export interface RiotLeagueEntryDto {
   losses: number;
 }
 
-/** match-v5. */
 export interface RiotMatchDto {
   metadata: { matchId: string };
   info: RiotMatchInfoDto;
@@ -39,7 +34,6 @@ export interface RiotMatchInfoDto {
 export interface RiotParticipantDto {
   puuid: string;
   championId: number;
-  /** Empty in modes without lanes. */
   teamPosition: string;
   win: boolean;
   gameEndedInEarlySurrender: boolean;
@@ -48,7 +42,6 @@ export interface RiotParticipantDto {
   assists: number;
   totalMinionsKilled: number;
   neutralMinionsKilled: number;
-  /** Zero is an empty slot. */
   item0: number;
   item1: number;
   item2: number;

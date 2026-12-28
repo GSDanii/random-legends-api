@@ -11,7 +11,6 @@ import type { SearchMatchesQuery } from './search-matches.query';
 const CUSTOM_QUEUE_ID = 0;
 
 export interface MatchView extends Omit<PlayerMatch, 'userId' | 'puuid' | 'championKey'> {
-  /** Null while the local catalog does not have it. */
   readonly champion: {
     readonly id: string;
     readonly name: string;

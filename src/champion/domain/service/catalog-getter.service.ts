@@ -4,7 +4,6 @@ import type {
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 
-/** What other contexts can ask about the catalog. */
 export class CatalogGetter {
   constructor(private readonly catalog: CatalogRepository) {}
 

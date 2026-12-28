@@ -11,7 +11,6 @@ import { decodeCursor, encodeCursor } from '#shared/infrastructure/http/cursor';
 import { ApiProblemResponse } from '#shared/infrastructure/http/problem-details';
 import { JoiRequestQueryParamValidationPipe } from '#shared/infrastructure/pipe/joi-request-query-param-validation-pipe.service';
 
-// One name for every filter: a cursor is a position in the order of all posts.
 const CURSOR_LIST = 'posts';
 
 @ApiTags('posts')

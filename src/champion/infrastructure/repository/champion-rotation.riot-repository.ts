@@ -7,10 +7,8 @@ import { RiotUnavailableException } from '#shared/domain/exception/riot/riot-una
 import { TtlCache } from '#shared/infrastructure/lib/ttl-cache';
 import type { RiotWrapper } from '#shared/infrastructure/wrapper/riot-wrapper';
 
-// The clients do not choose a platform, as the rotation is not expected to differ between them.
 const PLATFORM = 'euw1';
 const ROUTE = '/lol/platform/v3/champion-rotations';
-// It changes once a week.
 const TTL_MS = 60 * 60 * 1000;
 
 export class ChampionRotationRiotRepository extends ChampionRotationRepository {

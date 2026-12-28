@@ -42,7 +42,6 @@ export const handlers: FactoryProvider[] = [
         hasher,
         refreshTokens,
         accessTokens,
-        // Computed once, at startup.
         await hasher.hash(randomUUID()),
       ),
   },

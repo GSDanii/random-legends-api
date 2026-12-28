@@ -23,7 +23,6 @@ export class FavouriteChampionPostgresRepository extends FavouriteChampionReposi
         `SELECT count(*)::int AS total FROM favourite_champions WHERE user_id = $1`,
         [userId],
       ),
-      // The version comes with the rows, so their URLs cannot belong to another synchronisation.
       manager.query<VersionedSummaryRow[]>(
         `SELECT c.id, c.name, c.title, c.tags, s.version
          FROM favourite_champions f JOIN champions c ON c.id = f.champion_id

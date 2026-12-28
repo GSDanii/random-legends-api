@@ -1,7 +1,5 @@
 import Joi from 'joi';
 
-// Only the fields the catalog uses; Data Dragon sends many more, hence the `unknown()`.
-
 interface ChampionEntry {
   id: string;
   key: number;
@@ -30,7 +28,6 @@ interface ItemEntry {
   requiredAlly?: string;
 }
 
-// Nothing is converted except the numbers that Data Dragon writes as text.
 const options: Joi.ValidationOptions = { presence: 'required', convert: false };
 
 const text = () => Joi.string().allow('');
@@ -47,8 +44,8 @@ export const versionsSchema = Joi.array()
       .pattern(/^\d+(\.\d+)+$/)
       .required(),
   )
-  .items(Joi.any())
-  .prefs(options) as Joi.ArraySchema<[string, ...unknown[]]>;
+  .items(Joi.string())
+  .prefs(options) as Joi.ArraySchema<[string, ...string[]]>;
 
 const championSchema = Joi.object<ChampionEntry>({
   id: Joi.string().pattern(/^[A-Za-z0-9]+$/),
@@ -62,7 +59,6 @@ const championSchema = Joi.object<ChampionEntry>({
   allytips: texts(),
   enemytips: texts(),
   stats: recordOf(Joi.number()),
-  // Entries with a parent are colour variants of another skin.
   skins: Joi.array().items(
     Joi.object({
       num: Joi.number().integer(),
@@ -79,7 +75,6 @@ export const championsFileSchema = Joi.object<{ data: Record<string, ChampionEnt
   .prefs(options);
 
 const itemSchema = Joi.object<ItemEntry>({
-  // Some unused entries have an empty name.
   name: text(),
   gold: Joi.object({ total: Joi.number().integer(), purchasable: Joi.boolean() }).unknown(),
   tags: texts(),

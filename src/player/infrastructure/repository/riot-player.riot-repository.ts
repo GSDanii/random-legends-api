@@ -23,7 +23,6 @@ import type { RiotWrapper } from '#shared/infrastructure/wrapper/riot-wrapper';
 
 const LEAGUE_TTL_MS = 60_000;
 const LEAGUE_CACHE_SIZE = 1_000;
-// In the order they are listed. Any other queue is left out.
 const QUEUES = [
   ['RANKED_SOLO_5x5', RankedQueue.Solo],
   ['RANKED_FLEX_SR', RankedQueue.Flex],

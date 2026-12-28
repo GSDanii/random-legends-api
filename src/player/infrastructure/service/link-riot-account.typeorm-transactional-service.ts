@@ -11,7 +11,6 @@ export class LinkRiotAccountTypeOrmTransactionalService extends LinkRiotAccountT
     return this.dataSource.transaction(async (manager) => {
       // One link at a time per user: there may be no row to lock yet.
       await manager.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [userId]);
-      // Another player: the old row goes, and its matches with it.
       await manager.query(`DELETE FROM riot_accounts WHERE user_id = $1 AND puuid <> $2`, [
         userId,
         puuid,

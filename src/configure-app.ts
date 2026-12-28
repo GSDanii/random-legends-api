@@ -6,11 +6,9 @@ import { Logger } from 'nestjs-pino';
 
 export const APP_OPTIONS = { bufferLogs: true, bodyParser: false };
 
-/** HTTP setup shared by the server and the e2e tests. */
 export function configureApp(app: NestExpressApplication): void {
   app.useLogger(app.get(Logger));
   app.use(helmet());
-  // Room for the longest post even if the client escapes every character.
   app.useBodyParser('json', { limit: '48kb' });
   app.setGlobalPrefix('api', { exclude: ['health/live', 'health/ready'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });

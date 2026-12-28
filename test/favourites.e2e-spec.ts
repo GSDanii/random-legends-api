@@ -21,7 +21,7 @@ describe('Favourite champions', () => {
     const auth = authClient(app);
     await auth.register(`${username}@example.com`, username).expect(201);
     const response = await auth.login(`${username}@example.com`).expect(200);
-    return tokensFrom(response.body).accessToken;
+    return tokensFrom(response).accessToken;
   };
   const list = (as: string, query = '') =>
     request(app.getHttpServer()).get(`${PATH}${query}`).set('Authorization', `Bearer ${as}`);

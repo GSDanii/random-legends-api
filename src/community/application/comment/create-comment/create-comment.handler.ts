@@ -15,7 +15,6 @@ export class CreateCommentHandler implements CommandHandler<CreateCommentCommand
   async handle({ postId, authorId, body }: CreateCommentCommand): Promise<{ id: string }> {
     if (!isUuid(postId)) throw new PostNotFoundException();
     const comment = Comment.create({ postId, authorId, body, now: new Date() });
-    // Deleted after this check, the foreign key still refuses the comment, as a conflict.
     if (!(await this.posts.existsById(postId))) throw new PostNotFoundException();
     await this.comments.save(comment);
     return { id: comment.id };

@@ -9,11 +9,5 @@ export interface NewCatalog {
 }
 
 export abstract class SaveCatalogTransactionalService {
-  /**
-   * Saves the catalog in one transaction, with any other synchronisation locked out. Champions are
-   * never removed; items that are no longer listed become unavailable.
-   * Writes nothing, and returns the version found, when it is no longer `previousVersion`: another
-   * synchronisation finished first, perhaps with a newer one.
-   */
   abstract execute(catalog: NewCatalog, previousVersion: string | null): Promise<string | null>;
 }

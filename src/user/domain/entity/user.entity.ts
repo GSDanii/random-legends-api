@@ -3,7 +3,6 @@ import { UserRole } from '#user/domain/enum/user-role.enum';
 import type { Email } from '#user/domain/value-object/email.value-object';
 import type { Username } from '#user/domain/value-object/username.value-object';
 
-/** What can be told about a user: everything but the password hash. */
 export type UserProfile = Pick<User, 'id' | 'email' | 'username' | 'role' | 'createdAt'>;
 
 export class User {
@@ -45,7 +44,6 @@ export class User {
     this._role = role;
   }
 
-  /** Nothing changes for one who already is. */
   promoteToAdmin(): void {
     this.role = UserRole.Admin;
   }

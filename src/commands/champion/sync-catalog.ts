@@ -1,4 +1,3 @@
-// Entry point of `catalog:sync`. Exits with a non-zero code when the catalog could not be synced.
 import { type DynamicModule, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -23,11 +22,9 @@ class SyncCatalogModule {
         TypeOrmModule.forRoot({
           ...databaseOptions(env.DATABASE_URL),
           autoLoadEntities: true,
-          // A command fails at once instead of waiting for the database.
           retryAttempts: 0,
         }),
         {
-          // The synchronisation never calls the Riot API, and without a key nothing can.
           ...ChampionModule.register(env, RiotModule.register({ RIOT_API_URL: '' })),
           controllers: [],
         },
@@ -49,7 +46,6 @@ export async function syncCatalog(env: SyncEnv): Promise<SyncReport> {
   }
 }
 
-// The e2e tests import syncCatalog without running the command.
 if (require.main === module) {
   void runCommand('Catalog sync', async () => {
     const report = await syncCatalog(loadSyncEnv());

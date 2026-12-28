@@ -1,6 +1,5 @@
 import { ItemKind } from '#champion/domain/enum/item-kind.enum';
 
-/** An entry of the published item list, before knowing whether a build can use it. */
 export interface PublishedItem {
   readonly id: number;
   readonly name: string;
@@ -27,11 +26,9 @@ export class Item {
     readonly name: string,
     readonly gold: number,
     readonly kind: ItemKind,
-    /** False once Riot stops listing it. */
     readonly available: boolean,
   ) {}
 
-  /** Null when no build can use the published entry. */
   static fromPublished(published: PublishedItem): Item | null {
     const kind = Item.classify(published);
     return kind ? new Item(published.id, published.name, published.gold, kind, true) : null;

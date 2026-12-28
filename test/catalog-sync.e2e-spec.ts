@@ -118,7 +118,6 @@ describe('Catalog synchronisation', () => {
     await sync();
     const before = await snapshot();
     dataDragon.version = '1.1.0';
-    // Too large for the column, so it fails after champions and skins have been written.
     dataDragon.data.items['3031'] = item('Edge', {
       gold: { total: 3_000_000_000, purchasable: true },
     });

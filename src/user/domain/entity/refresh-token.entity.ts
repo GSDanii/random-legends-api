@@ -3,7 +3,6 @@ import type { Session } from './session.entity';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Single-use token of a session. Only its hash is kept. */
 export class RefreshToken {
   private _consumedAt: Date | null;
 

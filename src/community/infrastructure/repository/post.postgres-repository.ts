@@ -21,10 +21,9 @@ export class PostPostgresRepository extends PostRepository {
 
   matching({ championId, after, limit }: PostCriteria): Promise<PostRecord[]> {
     const conditions: string[] = [];
-    const parameters: unknown[] = [];
+    const parameters: (string | number | Date)[] = [];
     if (championId) conditions.push(`p.champion_id = $${parameters.push(championId)}`);
     if (after) {
-      // Compared as a pair, which the index on both columns can seek.
       conditions.push(
         `(p.created_at, p.id) < ($${parameters.push(after.createdAt)}, $${parameters.push(after.id)})`,
       );
@@ -42,23 +41,25 @@ export class PostPostgresRepository extends PostRepository {
   }
 
   async existsById(id: string): Promise<boolean> {
-    const rows = await this.dataSource.manager.query<unknown[]>(
-      `SELECT 1 FROM posts WHERE id = $1`,
+    const rows = await this.dataSource.manager.query<{ id: string }[]>(
+      `SELECT id FROM posts WHERE id = $1`,
       [id],
     );
     return rows.length > 0;
   }
 
   async delete(id: string): Promise<boolean> {
-    // For an UPDATE or a DELETE, TypeORM answers with the rows and how many were affected.
-    const [, affected] = await this.dataSource.manager.query<[unknown[], number]>(
+    const [, affected] = await this.dataSource.manager.query<[never[], number]>(
       `DELETE FROM posts WHERE id = $1`,
       [id],
     );
     return affected === 1;
   }
 
-  private async select(clauses: string, parameters: unknown[]): Promise<PostRecord[]> {
+  private async select(
+    clauses: string,
+    parameters: (string | number | Date)[],
+  ): Promise<PostRecord[]> {
     const rows = await this.dataSource.manager.query<PostRow[]>(`${SELECT} ${clauses}`, parameters);
     return rows.map(({ championId, itemIds, ...post }) => ({
       ...post,

@@ -55,7 +55,6 @@ export class Post {
     return this._updatedAt;
   }
 
-  /** Replaces the whole content. Only the author can. */
   edit(actor: Actor, content: PostContent, now: Date): void {
     if (!this.isAuthor(actor)) throw new NotPostAuthorException();
     this._title = content.title;
@@ -64,7 +63,6 @@ export class Post {
     this._updatedAt = now;
   }
 
-  /** The author can delete the post, and so can an administrator, to moderate. */
   authorizeDeletion(actor: Actor): void {
     if (!this.isAuthor(actor) && actor.role !== 'ADMIN') throw new NotPostAuthorException();
   }

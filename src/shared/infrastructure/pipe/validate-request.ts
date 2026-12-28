@@ -1,5 +1,7 @@
+import type { Request } from 'express';
 import type Joi from 'joi';
 import { InvalidRequestException } from '#shared/domain/exception/invalid-request.exception';
+import type { Json } from '#shared/infrastructure/http/json';
 
 // The default texts of these rules quote the rejected value.
 const messages = {
@@ -10,7 +12,7 @@ const messages = {
 
 export function validateRequest<T>(
   schema: Joi.ObjectSchema<T>,
-  value: unknown,
+  value: Json | Request['query'],
   convert: boolean,
 ): T {
   const result = schema.validate(value, { abortEarly: false, convert, messages });

@@ -19,7 +19,6 @@ export class UserResponse {
   declare readonly createdAt: string;
 }
 
-// Every field is named, so nothing else can leak.
 export function toUserResponse({
   id,
   email,

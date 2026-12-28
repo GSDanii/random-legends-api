@@ -20,10 +20,9 @@ export class ChampionPostgresRepository extends ChampionRepository {
 
   async matching({ tag, search, page, pageSize }: ChampionCriteria): Promise<ChampionPage> {
     const conditions: string[] = [];
-    const parameters: unknown[] = [];
+    const parameters: string[] = [];
     if (tag) conditions.push(`$${parameters.push(tag)} = ANY (tags)`);
     if (search) {
-      // Backslash is the default escape character of LIKE.
       const literal = search.replaceAll(/[\\%_]/g, '\\$&');
       conditions.push(`name ILIKE $${parameters.push(`%${literal}%`)}`);
     }
@@ -37,7 +36,6 @@ export class ChampionPostgresRepository extends ChampionRepository {
         `SELECT count(*)::int AS total FROM champions ${where}`,
         parameters,
       ),
-      // The version comes with the rows, so their URLs cannot belong to another synchronisation.
       manager.query<VersionedSummaryRow[]>(
         `SELECT id, name, title, tags, version
          FROM champions CROSS JOIN (SELECT version FROM catalog_sync) s ${where}
@@ -79,8 +77,8 @@ export class ChampionPostgresRepository extends ChampionRepository {
   }
 
   async existsById(id: string): Promise<boolean> {
-    const rows = await this.dataSource.manager.query<unknown[]>(
-      `SELECT 1 FROM champions WHERE id = $1`,
+    const rows = await this.dataSource.manager.query<{ id: string }[]>(
+      `SELECT id FROM champions WHERE id = $1`,
       [id],
     );
     return rows.length > 0;

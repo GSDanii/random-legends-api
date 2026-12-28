@@ -14,7 +14,6 @@ import { FakeRiot, type RiotReply } from '#test/support/riot';
 const KEY = 'RGAPI-sentinel-key';
 const PATH = '/euw1/lol/platform/v3/champion-rotations';
 const ROUTE = '/lol/platform/v3/champion-rotations';
-// Out of order, and with a champion the catalog does not have.
 const ROTATION = { sr: [62, 999, 103, 1], newplayer: [37], maxNewPlayerLevel: 10 };
 const OK: RiotReply = { body: ROTATION };
 const RATE_LIMITED: RiotReply = { status: 429, headers: { 'retry-after': '30' } };
@@ -29,7 +28,6 @@ describe('Champion rotation', () => {
   let app: NestExpressApplication;
   let logged: string[];
 
-  // Moving the clock forward expires the cache and the pauses without waiting for them.
   const pass = (seconds: number) => (elapsed += seconds * 1000);
   const get = () => request(app.getHttpServer()).get('/api/v1/champion-rotation');
   const sync = async () => {
@@ -61,7 +59,7 @@ describe('Champion rotation', () => {
     jest.spyOn(Date, 'now').mockImplementation(() => now() + elapsed);
     logged = [];
     for (const level of ['error', 'warn'] as const) {
-      jest.spyOn(Logger.prototype, level).mockImplementation((...messages: unknown[]) => {
+      jest.spyOn(Logger.prototype, level).mockImplementation((...messages: string[]) => {
         logged.push(messages.join(' '));
       });
     }

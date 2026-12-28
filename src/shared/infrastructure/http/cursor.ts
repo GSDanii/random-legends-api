@@ -2,6 +2,7 @@ import Joi from 'joi';
 import type { PageCursor } from '#shared/domain/criteria/cursor-page';
 import { InvalidCursorException } from '#shared/domain/exception/invalid-cursor.exception';
 import { isUuid } from '#shared/domain/lib/is-uuid';
+import type { Json } from '#shared/infrastructure/http/json';
 
 export const cursorPageKeys = {
   cursor: Joi.string().allow('').max(300).optional(),
@@ -29,13 +30,11 @@ const cursorSchema = Joi.object<{ list: string; createdAt: string; id: string },
   id: textThat(isUuid),
 }).prefs({ presence: 'required', convert: false, stripUnknown: true });
 
-/** `list` names the list the cursor belongs to, so another one rejects it. */
 export function encodeCursor(list: string, { createdAt, id }: PageCursor): string {
   const payload = { list, createdAt: createdAt.toISOString(), id };
   return Buffer.from(JSON.stringify(payload)).toString('base64url');
 }
 
-/** Without a cursor the list starts from the beginning. */
 export function decodeCursor(list: string, cursor: string | undefined): PageCursor | undefined {
   if (cursor === undefined) return undefined;
   const decoded = cursorSchema.required().validate(parse(cursor));
@@ -45,12 +44,12 @@ export function decodeCursor(list: string, cursor: string | undefined): PageCurs
   return { createdAt: new Date(decoded.value.createdAt), id: decoded.value.id };
 }
 
-function parse(cursor: string): unknown {
+function parse(cursor: string): Json {
   // Decoding skips the characters it does not know, so they are rejected first.
-  if (!BASE64URL.test(cursor)) return undefined;
+  if (!BASE64URL.test(cursor)) return null;
   try {
-    return JSON.parse(Buffer.from(cursor, 'base64url').toString());
+    return JSON.parse(Buffer.from(cursor, 'base64url').toString()) as Json;
   } catch {
-    return undefined;
+    return null;
   }
 }

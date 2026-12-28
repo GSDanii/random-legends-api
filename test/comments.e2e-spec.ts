@@ -21,7 +21,6 @@ interface PageBody {
   nextCursor: string | null;
 }
 
-// Chosen ids, so that the order between comments of the same instant is known.
 const fixedId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const cursorFor = (list: string) =>
   Buffer.from(
@@ -31,7 +30,6 @@ const cursorFor = (list: string) =>
 describe('Comments', () => {
   let app: NestExpressApplication;
   let database: DataSource;
-  // alice writes the posts and bob the comments.
   let alice: string;
   let bob: string;
   let admin: string;
@@ -74,8 +72,10 @@ describe('Comments', () => {
       [fixedId(n), postId, authorId, createdAt],
     );
 
-  /** Follows the cursors from the start, running `between` after the first page. */
-  const walk = async (limit: number, between: () => Promise<unknown> = () => Promise.resolve()) => {
+  const walk = async (
+    limit: number,
+    between: () => Promise<object | void> = () => Promise.resolve(),
+  ) => {
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
@@ -387,10 +387,9 @@ describe('Comments', () => {
       });
       await promoteUser(url, 'dave@example.com');
 
-      // The role travels in the access token, so the one already issued keeps the old one.
       await removePost(dave.accessToken, post).expect(403);
       const response = await authClient(app).refresh(dave.refreshToken).expect(200);
-      await removePost(tokensFrom(response.body).accessToken, post).expect(204);
+      await removePost(tokensFrom(response).accessToken, post).expect(204);
       await expect(count()).resolves.toBe(0);
     });
 

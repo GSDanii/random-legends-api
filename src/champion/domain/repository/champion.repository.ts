@@ -20,7 +20,6 @@ export interface ChampionDetail extends ChampionSummary {
 
 export interface ChampionCriteria {
   readonly tag?: ChampionTag | undefined;
-  /** Part of the name, case insensitive and taken literally. */
   readonly search?: string | undefined;
   readonly page: number;
   readonly pageSize: number;

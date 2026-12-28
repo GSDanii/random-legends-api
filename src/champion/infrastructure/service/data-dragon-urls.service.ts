@@ -1,4 +1,3 @@
-/** Addresses of the images Riot publishes, which clients load directly. */
 export class DataDragonUrls {
   constructor(private readonly baseUrl: string) {}
 
@@ -10,7 +9,6 @@ export class DataDragonUrls {
     return `${this.baseUrl}/cdn/${version}/img/item/${itemId}.png`;
   }
 
-  // Splash art is not published per version.
   championSplash(championId: string, skin: number): string {
     return `${this.baseUrl}/cdn/img/champion/splash/${championId}_${skin}.jpg`;
   }

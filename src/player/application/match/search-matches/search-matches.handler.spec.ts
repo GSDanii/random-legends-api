@@ -1,3 +1,4 @@
+import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
 import { PlayerMatch } from '#player/domain/entity/player-match.entity';
 import { MatchType } from '#player/domain/enum/match-type.enum';
@@ -29,7 +30,7 @@ describe('SearchMatchesHandler', () => {
     accounts = new RiotAccountMockRepository();
     accounts.get.mockResolvedValue(account);
     players = new RiotPlayerMockRepository();
-    players.getMatch.mockImplementation((_account: unknown, id: string) =>
+    players.getMatch.mockImplementation((_account: RiotAccount, id: string) =>
       Promise.resolve(getAPlayedMatch(id)),
     );
     matches = new PlayerMatchMockRepository();
@@ -72,7 +73,7 @@ describe('SearchMatchesHandler', () => {
 
   it('describes the champions once, with null for an unknown one', async () => {
     riotHas('known', 'unknown');
-    players.getMatch.mockImplementation((_account: unknown, id: string) =>
+    players.getMatch.mockImplementation((_account: RiotAccount, id: string) =>
       Promise.resolve(getAPlayedMatch(id, { championKey: id === 'known' ? 103 : 999 })),
     );
 
@@ -99,7 +100,7 @@ describe('SearchMatchesHandler', () => {
 
   it('leaves out custom games, without saving them, and matches that are gone', async () => {
     riotHas('custom', 'gone');
-    players.getMatch.mockImplementation((_account: unknown, id: string) =>
+    players.getMatch.mockImplementation((_account: RiotAccount, id: string) =>
       Promise.resolve(id === 'gone' ? null : getAPlayedMatch(id, { queueId: 0 })),
     );
 
@@ -110,7 +111,7 @@ describe('SearchMatchesHandler', () => {
 
   it('saves the others before answering that one failed', async () => {
     riotHas('broken', 'slow');
-    players.getMatch.mockImplementation(async (_account: unknown, id: string) => {
+    players.getMatch.mockImplementation(async (_account: RiotAccount, id: string) => {
       if (id === 'broken') throw new RiotUnavailableException();
       await new Promise((resolve) => setTimeout(resolve, 10));
       return getAPlayedMatch(id);

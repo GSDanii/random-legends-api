@@ -34,10 +34,8 @@ const keys = {
   JWT_SECRET: Joi.string().min(32),
   JWT_ISSUER: Joi.string().default('random-legends-api').optional(),
   JWT_AUDIENCE: Joi.string().default('random-legends-api').optional(),
-  // Requests per minute and IP address on each of register, login and refresh.
   AUTH_RATE_LIMIT: Joi.number().integer().min(1).default(10).optional(),
   DATA_DRAGON_URL: url('http', 'https')
-    // The source is public, and the URL shows up in image links and error messages.
     .custom((value: string, helpers) => {
       const parsed = URL.parse(value);
       if (!parsed || parsed.username || parsed.password) return helpers.error('any.invalid');
@@ -45,19 +43,15 @@ const keys = {
     })
     .default('https://ddragon.leagueoflegends.com')
     .optional(),
-  // Without it the app starts and the endpoints that call Riot answer 503.
   RIOT_API_KEY: Joi.string().trim().empty('').optional(),
-  // `{host}` stands for the platform or region of each request.
   RIOT_API_URL: Joi.string()
     .trim()
     .pattern(/^https?:\/\/\S*\{host\}\S*$/)
     .default('https://{host}.api.riotgames.com')
     .optional(),
-  // Requests per minute and IP address on each route that calls Riot.
   RIOT_RATE_LIMIT: Joi.number().integer().min(1).default(30).optional(),
 };
 
-// The rest of the environment is none of the application's business.
 const options: Joi.ValidationOptions = {
   abortEarly: false,
   presence: 'required',
@@ -73,7 +67,6 @@ const databaseEnvSchema = Joi.object<Pick<Env, 'DATABASE_URL'>, true>({
   DATABASE_URL: keys.DATABASE_URL,
 }).prefs(options);
 
-// Messages carry variable names only, never their values.
 function parse<T>(schema: Joi.ObjectSchema<T>, source: NodeJS.ProcessEnv): T {
   const result = schema.validate(source);
   if (!result.error) return result.value;

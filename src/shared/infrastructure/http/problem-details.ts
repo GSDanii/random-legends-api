@@ -29,7 +29,6 @@ export function problem(
   };
 }
 
-/** Documents an error response in Swagger. */
 export function ApiProblemResponse(status: number, description: string) {
   return applyDecorators(
     ApiResponse({

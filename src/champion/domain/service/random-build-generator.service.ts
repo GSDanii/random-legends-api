@@ -13,7 +13,6 @@ export interface Build {
 export class RandomBuildGenerator {
   constructor(private readonly random: RandomNumberGenerator) {}
 
-  /** Returns null when the pool cannot fill a build. */
   generate(pool: BuildPool): Build | null {
     const [champion] = this.pick(pool.champions, 1);
     const [boots] = this.pick(pool.boots, 1);
@@ -22,7 +21,6 @@ export class RandomBuildGenerator {
     return { champion, boots, items };
   }
 
-  // Each pick leaves the candidates, so none repeats.
   private pick<T>(candidates: readonly T[], count: number): T[] {
     const remaining = [...candidates];
     const picked: T[] = [];

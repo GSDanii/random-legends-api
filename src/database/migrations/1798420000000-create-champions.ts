@@ -34,7 +34,6 @@ export class CreateChampions1798420000000 implements MigrationInterface {
         available boolean NOT NULL
       )
     `);
-    // The check on the primary key allows a single row.
     await queryRunner.query(`
       CREATE TABLE catalog_sync (
         id boolean CONSTRAINT catalog_sync_pkey PRIMARY KEY DEFAULT true

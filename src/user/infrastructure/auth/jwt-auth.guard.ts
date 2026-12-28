@@ -26,7 +26,6 @@ export class JwtAuthGuard implements CanActivate {
     if (!claims) throw new UnauthenticatedException();
 
     const { userId, sessionId, role } = claims;
-    // The shared layer cannot know the enum of this context.
     request.user = { userId, sessionId, role: role === UserRole.Admin ? 'ADMIN' : 'USER' };
     return true;
   }

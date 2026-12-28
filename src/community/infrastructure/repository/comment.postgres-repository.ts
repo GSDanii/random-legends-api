@@ -12,8 +12,7 @@ export class CommentPostgresRepository extends CommentRepository {
   }
 
   matching({ postId, after, limit }: CommentCriteria): Promise<CommentRecord[]> {
-    const parameters: unknown[] = [postId];
-    // Compared as a pair, which the index on the post and both columns can seek.
+    const parameters: (string | number | Date)[] = [postId];
     const newer = after
       ? `AND (created_at, id) > ($${parameters.push(after.createdAt)}, $${parameters.push(after.id)})`
       : '';

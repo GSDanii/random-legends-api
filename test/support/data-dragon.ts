@@ -38,7 +38,6 @@ function publishedData() {
         103,
         'Ahri',
         ['Mage', 'Assassin'],
-        // Out of order, so that only the query can sort them.
         [
           { num: 1, name: 'Dynasty Ahri' },
           { num: 2, name: 'Dynasty Ahri (Ruby)', parentSkin: 1 },
@@ -47,7 +46,6 @@ function publishedData() {
       ),
       MonkeyKing: champion('MonkeyKing', 62, 'Wukong', ['Fighter', 'Tank']),
       Annie: champion('Annie', 1, 'Annie', ['Mage']),
-      // Sorts before Wukong by name, but after MonkeyKing by id.
       Sona: champion('Sona', 37, 'Sona', ['Support']),
     } as Record<string, object>,
     items: {
@@ -59,7 +57,6 @@ function publishedData() {
       '3034': item('Regards'),
       '3035': item('Whisper'),
       '2003': item('Potion', { consumed: true, tags: ['Consumable'] }),
-      // Each breaks a single condition of an item that a build can use.
       '4001': item('Other map', { maps: { '11': false } }),
       '4002': item('Not in store', { inStore: false }),
       '4003': item('Champion only', { requiredChampion: 'Ahri' }),
@@ -67,32 +64,26 @@ function publishedData() {
       '4005': item('Not for sale', { gold: { total: 3000, purchasable: false } }),
       '4006': item('Used up', { consumed: true }),
       '4007': item('Component', { into: ['3031'] }),
-      // The real list has unused entries like this one.
       '2008': item('', { gold: { total: 0, purchasable: false } }),
     } as Record<string, object>,
   };
 }
 
-/** Stands in for Data Dragon. Tests change what it publishes. */
 export class FakeDataDragon {
   version = '1.0.0';
   data = publishedData();
   failing = false;
-  /** Sent as it is, instead of any answer. */
   garbled: string | undefined;
-  /** Answers little by little and never ends. */
   dripping = false;
   readonly requests: string[] = [];
-  /** Champion downloads held back until this many are waiting, to make synchronisations overlap. */
   holdUntil = 1;
-  /** Runs before the champions are sent, to change something in the middle of a synchronisation. */
   whileDownloading: () => Promise<void> = () => Promise.resolve();
   private held: (() => void)[] = [];
 
   private readonly server = createServer((request, response) => {
     const path = request.url ?? '';
     this.requests.push(path);
-    const send = (body: unknown) => {
+    const send = (body: object) => {
       response.writeHead(this.failing ? 500 : 200, { 'content-type': 'application/json' });
       response.end(JSON.stringify(body));
     };

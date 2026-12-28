@@ -2,7 +2,6 @@ import { BadRequestException } from '#shared/domain/exception/bad-request.except
 
 export interface InvalidField {
   readonly path: string;
-  /** Never quotes the value that was received. */
   readonly message: string;
 }
 

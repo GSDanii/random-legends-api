@@ -2,14 +2,11 @@ import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-// Contexts with their own folder in src and their own alias.
 const contexts = ['champion', 'user', 'community', 'player'];
 
-// Imports start with ./ only inside a folder, or with an alias, so a rule can read where they lead.
 const noParent = { regex: '(^|/)\\.\\.(/|$)', message: 'Use an alias instead of going up.' };
 const noChild = { regex: '^\\./[^/]+/', message: 'Use an alias to go into another folder.' };
 
-// Every context has its own alias, so the rules below can tell them apart.
 const noRootAlias = {
   regex: `^#/(${[...contexts, 'shared'].join('|')})(/|$)`,
   message: 'Use the alias of that folder.',
@@ -22,7 +19,6 @@ const noGlobalFetch = {
   message: 'External calls go through a wrapper.',
 };
 
-// Without its pipe, a body or a query reaches the handler unchecked.
 const noUnvalidatedInput = {
   selector: 'Decorator > CallExpression[callee.name=/^(Body|Query)$/][arguments.length=0]',
   message: 'Pass the validation pipe of its schema.',
@@ -43,10 +39,8 @@ const restrict = (files, ...patterns) => ({
 
 const boundary = (regex) => ({ regex, message: 'This import crosses a boundary.' });
 
-// The single way into another context: the getters it publishes.
 const GETTER = '[\\w-]+/domain/service/[\\w-]+-getter\\.service$';
 
-// Matches the imports of another context that are not one of its getters.
 const otherContexts = (own) => {
   const others = contexts.filter((context) => context !== own);
   return {
@@ -55,7 +49,6 @@ const otherContexts = (own) => {
   };
 };
 
-// Inner layers import Node built-ins and the allowed folders, nothing else.
 const layer = (files, allowed, outerFolders) => {
   const config = restrict(
     files,
@@ -83,7 +76,6 @@ const contextRules = (context) => {
     restrict([`src/${context}/**/*.ts`], otherContexts(context), noTestCode),
     layer([`src/${context}/domain/**/*.ts`], domain, ['application', 'infrastructure']),
     layer([`src/${context}/application/**/*.ts`], application, ['infrastructure']),
-    // Specs also use the mocks and fixtures of test/.
     layer(
       [`src/${context}/application/**/*.spec.ts`],
       [...application, 'test/'],
@@ -103,6 +95,10 @@ export default defineConfig(
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-restricted-types': [
+        'error',
+        { types: { unknown: 'Name the type that is expected.' } },
+      ],
       'no-restricted-syntax': ['error', noPromiseChains, noUnvalidatedInput],
     },
   },

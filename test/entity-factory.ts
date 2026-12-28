@@ -23,7 +23,6 @@ export const commenter: Actor = { userId: 'commenter-id', role: 'USER' };
 
 export const credentials = { email: 'ahri@example.com', password: 'correct-horse-battery' };
 
-/** The user `user-1`, whose password hash is `hashed:` and the password. */
 export function getAUser(): User {
   const user = User.create({
     email: Email.create(credentials.email),
@@ -103,7 +102,6 @@ export function getAPublishedItem(
   };
 }
 
-/** One pair of boots and five legendary items: the least a catalog can have. */
 export const getMinimumItems = (): PublishedItem[] => [
   getAPublishedItem(3006, { gold: 1100, tags: ['Boots'], buildsFrom: [1001] }),
   ...[3031, 3032, 3033, 3034, 3035].map((id) => getAPublishedItem(id)),

@@ -9,7 +9,6 @@ const MAX_ITEMS = 6;
 
 export interface PostBuild {
   readonly championId: string;
-  /** In the order the author chose. */
   readonly itemIds: readonly number[];
 }
 
@@ -19,14 +18,11 @@ export interface PostContentInput {
   readonly build?: PostBuild | null | undefined;
 }
 
-// Anything else cannot be an id, and PostgreSQL rejects some characters outright.
 export const isChampionKey = (value: string): boolean => /^[A-Za-z0-9]+$/.test(value);
 
-// Within the range of a PostgreSQL integer.
 const isItemKey = (value: number): boolean =>
   Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 
-/** Everything the author writes. Whether the champion and the items exist is for the catalog to say. */
 export class PostContent {
   private constructor(
     readonly title: string,

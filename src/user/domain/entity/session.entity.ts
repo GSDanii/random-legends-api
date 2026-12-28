@@ -38,10 +38,6 @@ export class Session {
     this.revokedAt = this.revokedAt ?? now;
   }
 
-  /**
-   * Spends one of its tokens and issues the next one. Returns null when the token cannot be used,
-   * and using it a second time revokes the session.
-   */
   rotate(refreshToken: RefreshToken, nextHash: string, now: Date): RefreshToken | null {
     if (refreshToken.isExpired(now) || !this.isActive(now)) return null;
     if (refreshToken.isConsumed) {

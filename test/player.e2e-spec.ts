@@ -97,7 +97,6 @@ describe('Player', () => {
   let token: string;
   let logged: string[];
 
-  // Moving the clock forward expires the cache and the pauses without waiting for them.
   const pass = (seconds: number) => (elapsed += seconds * 1000);
   const server = () => request(app.getHttpServer());
   const bearer = (as: string) => ({ Authorization: `Bearer ${as}` });
@@ -122,7 +121,7 @@ describe('Player', () => {
     await link({}, as).expect(204);
     riot.requests.length = 0;
   };
-  const idsOf = (body: unknown) => (body as Matches).items.map(({ id }) => id);
+  const idsOf = ({ body }: request.Response) => (body as Matches).items.map(({ id }) => id);
   const savedIds = async () => {
     const rows = await database.query<{ id: string }[]>(
       'SELECT match_id AS id FROM player_matches ORDER BY match_id',
@@ -158,7 +157,7 @@ describe('Player', () => {
     jest.spyOn(Date, 'now').mockImplementation(() => now() + elapsed);
     logged = [];
     for (const level of ['error', 'warn'] as const) {
-      jest.spyOn(Logger.prototype, level).mockImplementation((...messages: unknown[]) => {
+      jest.spyOn(Logger.prototype, level).mockImplementation((...messages: string[]) => {
         logged.push(messages.map((message) => JSON.stringify(message)).join(' '));
       });
     }
@@ -204,7 +203,7 @@ describe('Player', () => {
         gameName: 'Hide on bush',
         tagLine: 'EUW',
         platform: 'euw1',
-        linkedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as unknown,
+        linkedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as string,
       });
       expect(paths()).toEqual([riotId('hide%20on%20bush', 'euw'), summonerPath(PUUID)]);
 
@@ -254,7 +253,7 @@ describe('Player', () => {
       await get(LEAGUE).expect(200);
       const response = await get(MATCHES).expect(200);
 
-      expect(idsOf(response.body)).toEqual(['x/../y?z']);
+      expect(idsOf(response)).toEqual(['x/../y?z']);
     });
 
     it.each(['a/b/c', 'what?', '../..', 'ab'])('rejects the name %s', async (gameName) => {
@@ -531,7 +530,7 @@ describe('Player', () => {
 
       const response = await get(MATCHES).expect(200);
 
-      expect(idsOf(response.body)).toEqual(['M1']);
+      expect(idsOf(response)).toEqual(['M1']);
     });
 
     it.each(['type=custom', 'page=0', 'page=10001', 'pageSize=11', 'pageSize=0', 'count=50'])(
@@ -548,7 +547,7 @@ describe('Player', () => {
       riotHasMatches('M2', 'M1');
       riot.reply(matchPath('M2'), { ...match('M2'), delayMs: 50 });
       const first = await get(MATCHES).expect(200);
-      expect(idsOf(first.body)).toEqual(['M2', 'M1']);
+      expect(idsOf(first)).toEqual(['M2', 'M1']);
       riot.requests.length = 0;
 
       await get(MATCHES).expect(200);
@@ -557,7 +556,7 @@ describe('Player', () => {
       riotHasMatches('M3', 'M2', 'M1');
       riot.requests.length = 0;
       const next = await get(MATCHES).expect(200);
-      expect(idsOf(next.body)).toEqual(['M3', 'M2', 'M1']);
+      expect(idsOf(next)).toEqual(['M3', 'M2', 'M1']);
       expect(paths()).toEqual([idsPath(), matchPath('M3')]);
     });
 
@@ -616,7 +615,7 @@ describe('Player', () => {
 
       const response = await get(MATCHES).expect(200);
 
-      expect(idsOf(response.body)).toEqual(['M1']);
+      expect(idsOf(response)).toEqual(['M1']);
       await expect(savedIds()).resolves.toEqual(['M1']);
     });
 

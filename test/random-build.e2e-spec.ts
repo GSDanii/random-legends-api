@@ -38,7 +38,7 @@ const buildShape = Joi.object<Build, true>({
   items: Joi.array().items(itemShape).length(5),
 }).prefs({ presence: 'required', convert: false });
 
-const buildFrom = (body: unknown): Build => Joi.attempt(body, buildShape.required());
+const buildFrom = ({ body }: request.Response): Build => Joi.attempt(body, buildShape.required());
 
 describe('Random build', () => {
   const dataDragon = new FakeDataDragon();
@@ -73,7 +73,6 @@ describe('Random build', () => {
     beforeAll(async () => {
       dataDragon.data.items['3036'] = item('Dominik');
       await sync();
-      // The next version retires one item.
       dataDragon.version = '1.1.0';
       delete dataDragon.data.items['3036'];
       await sync();
@@ -82,7 +81,7 @@ describe('Random build', () => {
     it('returns an uncached champion, boots and five items', async () => {
       const response = await get().expect(200).expect('Cache-Control', 'no-store');
 
-      const build = buildFrom(response.body);
+      const build = buildFrom(response);
       expect(build.boots).toEqual({
         id: 3006,
         name: 'Greaves',
@@ -97,7 +96,7 @@ describe('Random build', () => {
     it('never repeats an item, uses a retired one or leaves the tag', async () => {
       for (let attempt = 0; attempt < 200; attempt += 1) {
         const response = await get('?tag=Mage').expect(200);
-        const { champion, items } = buildFrom(response.body);
+        const { champion, items } = buildFrom(response);
 
         expect(champion.tags).toContain('Mage');
         expect(items.map(({ id }) => id).sort()).toEqual([3031, 3032, 3033, 3034, 3035]);

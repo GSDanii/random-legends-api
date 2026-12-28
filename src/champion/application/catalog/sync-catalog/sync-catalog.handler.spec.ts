@@ -61,7 +61,7 @@ describe('SyncCatalogHandler', () => {
         sync: { id: true, version: '2.0.0', syncedAt: now },
         champions: [champion],
         items: [{ id: 3006, kind: 'BOOTS' }, ...usable].map(
-          (item) => expect.objectContaining(item) as unknown,
+          (item) => expect.objectContaining(item) as object,
         ),
       },
       null,

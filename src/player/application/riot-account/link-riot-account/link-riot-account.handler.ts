@@ -15,7 +15,6 @@ export class LinkRiotAccountHandler implements CommandHandler<LinkRiotAccountCom
   async handle({ userId, gameName, tagLine, platform }: LinkRiotAccountCommand): Promise<void> {
     const riotId = RiotId.create(gameName, tagLine);
     const found = await this.players.findAccount(riotId, platform);
-    // The Riot ID is the same everywhere, but the player may not play on that platform.
     const exists = found && (await this.players.existsOnPlatform({ puuid: found.puuid, platform }));
     if (!found || !exists) throw new PlayerNotFoundException();
 

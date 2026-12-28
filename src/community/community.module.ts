@@ -8,7 +8,6 @@ import { services } from '#community/services';
 
 @Module({})
 export class CommunityModule {
-  /** Takes the instances the app already imports, which export the getters used here. */
   static register(modules: { users: DynamicModule; champions: DynamicModule }): DynamicModule {
     return {
       module: CommunityModule,

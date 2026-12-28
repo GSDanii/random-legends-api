@@ -8,7 +8,6 @@ import { services } from '#player/services';
 
 @Module({})
 export class PlayerModule {
-  /** Takes the instances the app already imports. */
   static register(modules: { champions: DynamicModule; riot: DynamicModule }): DynamicModule {
     return {
       module: PlayerModule,

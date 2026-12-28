@@ -6,7 +6,6 @@ import { UnknownItemException } from '#shared/domain/exception/community/unknown
 export class PostBuildChecker {
   constructor(private readonly catalog: CatalogGetter) {}
 
-  /** Champions and items are never deleted, so what exists now still will when the post is saved. */
   async check(build: PostBuild | null): Promise<void> {
     if (!build) return;
     const { champions, items } = await this.catalog.describe([build.championId], build.itemIds);

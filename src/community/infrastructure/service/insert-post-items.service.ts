@@ -1,7 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import type { Post } from '#community/domain/entity/post.entity';
 
-/** Numbered in the order the author chose. */
 export async function insertPostItems(manager: EntityManager, { id, build }: Post): Promise<void> {
   if (!build) return;
   await manager.query(

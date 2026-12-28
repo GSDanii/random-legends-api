@@ -14,7 +14,6 @@ async function bootstrap(): Promise<void> {
     configureApp(app);
     await app.listen(env.PORT);
   } catch (error) {
-    // The logger may not exist yet, so this goes straight to stderr.
     process.stderr.write(`${error instanceof Error ? error.message : 'Startup failed'}\n`);
     process.exit(1);
   }

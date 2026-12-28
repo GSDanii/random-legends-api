@@ -5,17 +5,13 @@ export type CommentRecord = Pick<Comment, 'id' | 'postId' | 'authorId' | 'body' 
 
 export interface CommentCriteria {
   readonly postId: string;
-  /** Only comments newer than this one. */
   readonly after?: PageCursor | undefined;
   readonly limit: number;
 }
 
 export abstract class CommentRepository {
-  /** The oldest first, by id when created at once. */
   abstract matching(criteria: CommentCriteria): Promise<CommentRecord[]>;
   abstract get(id: string): Promise<Comment | null>;
-  /** Fails when the post or the author does not exist. */
   abstract save(comment: Comment): Promise<void>;
-  /** False when there was no such comment. */
   abstract delete(id: string): Promise<boolean>;
 }

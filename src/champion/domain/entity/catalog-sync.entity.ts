@@ -1,4 +1,3 @@
-/** The catalog version that was last saved. There is a single one. */
 export class CatalogSync {
   private constructor(
     readonly id: boolean,

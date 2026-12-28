@@ -13,7 +13,6 @@ import { DataDragonWrapper } from '#shared/infrastructure/wrapper/data-dragon-wr
 
 @Module({})
 export class ChampionModule {
-  /** Takes the RiotModule instance of the app. */
   static register(env: Pick<Env, 'DATA_DRAGON_URL'>, riot: DynamicModule): DynamicModule {
     return {
       module: ChampionModule,

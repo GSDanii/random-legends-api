@@ -1,12 +1,12 @@
 import type { PipeTransform } from '@nestjs/common';
 import type Joi from 'joi';
+import type { Json } from '#shared/infrastructure/http/json';
 import { validateRequest } from './validate-request';
 
-export class JoiRequestBodyValidationPipe<T> implements PipeTransform<unknown, T> {
+export class JoiRequestBodyValidationPipe<T> implements PipeTransform<Json | undefined, T> {
   constructor(private readonly schema: Joi.ObjectSchema<T>) {}
 
-  transform(body: unknown): T {
-    // Without a body there is nothing to validate, so it is read as an empty one.
+  transform(body: Json | undefined): T {
     return validateRequest(this.schema, body ?? {}, false);
   }
 }

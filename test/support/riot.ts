@@ -3,19 +3,14 @@ import type { AddressInfo } from 'node:net';
 
 export interface RiotReply {
   status?: number;
-  /** Sent as JSON. */
-  body?: unknown;
-  /** Sent as it is, instead of the body. */
+  body?: object;
   raw?: string;
   headers?: Record<string, string>;
   delayMs?: number;
-  /** Answers little by little for much longer than the client waits. */
   dripping?: boolean;
-  /** Closes the connection without answering. */
   hangUp?: boolean;
 }
 
-/** Stands in for the Riot API. Each path starts with the host, such as `/euw1/lol/...`. */
 export class FakeRiot {
   readonly requests: { path: string; key: string | undefined }[] = [];
   private readonly replies = new Map<string, RiotReply[]>();
@@ -53,7 +48,6 @@ export class FakeRiot {
     }, reply.delayMs ?? 0);
   });
 
-  /** The replies of the following requests to the path, in order. The last one repeats. */
   reply(path: string, ...replies: RiotReply[]): void {
     this.replies.set(path, replies);
   }
@@ -63,7 +57,6 @@ export class FakeRiot {
     this.requests.length = 0;
   }
 
-  /** The value for `RIOT_API_URL`. */
   async start(): Promise<string> {
     await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
     const { port } = this.server.address() as AddressInfo;

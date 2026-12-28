@@ -43,15 +43,13 @@ const fromException = (exception: ApplicationException): ProblemDetails =>
     exception instanceof InvalidRequestException ? exception.errors : undefined,
   );
 
-// Errors raised by Express middleware, such as the body parser, carry their status.
-function clientStatusOf(error: unknown): number | null {
-  if (typeof error !== 'object' || error === null || !('status' in error)) return null;
+function clientStatusOf(error: Error): number | null {
+  if (!(error instanceof Error) || !('status' in error)) return null;
   const { status } = error;
   const isClientError = typeof status === 'number' && Number.isInteger(status);
   return isClientError && status >= 400 && status < 500 ? status : null;
 }
 
-/** "Not Found" becomes "not_found". */
 const codeFor = (status: number): string =>
   (STATUS_CODES[status] ?? 'Error').toLowerCase().replaceAll(/[^a-z]+/g, '_');
 
@@ -59,10 +57,10 @@ const fromStatus = (status: number): ProblemDetails =>
   problem(status, codeFor(status), STATUS_CODES[status] ?? 'Error');
 
 @Catch()
-export class ApplicationExceptionFilter implements ExceptionFilter {
+export class ApplicationExceptionFilter implements ExceptionFilter<Error> {
   private readonly logger = new Logger(ApplicationExceptionFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(exception: Error, host: ArgumentsHost): void {
     const body = this.toProblem(exception);
     const response = host.switchToHttp().getResponse<Response>();
     if (exception instanceof RiotUnavailableException && exception.retryAfterSeconds) {
@@ -72,7 +70,7 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
   }
 
   // Apart from our own errors, exception messages are not forwarded: they can echo parts of the request.
-  private toProblem(exception: unknown): ProblemDetails {
+  private toProblem(exception: Error): ProblemDetails {
     if (exception instanceof ApplicationException) return fromException(exception);
     if (exception instanceof HttpException) return fromStatus(exception.getStatus());
 

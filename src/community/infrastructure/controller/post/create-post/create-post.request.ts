@@ -15,7 +15,6 @@ export class CreatePostRequest {
   @ApiProperty()
   declare readonly body: string;
 
-  // Null is how a post without a build is read, so it is accepted back.
   @ApiPropertyOptional({ type: () => PostBuildRequest, nullable: true })
   declare readonly build?: PostBuildRequest | null | undefined;
 }

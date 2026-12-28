@@ -1,10 +1,8 @@
 import { InvalidRiotIdException } from '#shared/domain/exception/player/invalid-riot-id.exception';
 
-// Letters and digits of any language. Marks are part of the letters of many of them.
 const GAME_NAME = /^[\p{L}\p{M}\p{N} ]{3,16}$/u;
 const TAG_LINE = /^[\p{L}\p{M}\p{N}]{3,5}$/u;
 
-/** The name a player is known by, written `gameName#tagLine`. */
 export class RiotId {
   private constructor(
     readonly gameName: string,

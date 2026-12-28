@@ -24,7 +24,6 @@ export class SaveCatalogTypeOrmTransactionalService extends SaveCatalogTransacti
       const saved = await manager.getRepository(CatalogSync).findOneBy({ id: true });
       if (saved && saved.version !== previousVersion) return saved.version;
 
-      // Skins are not a column here, so TypeORM leaves them out.
       await manager.getRepository(Champion).upsert(champions, ['id']);
 
       const skins = manager.getRepository(ChampionSkin);

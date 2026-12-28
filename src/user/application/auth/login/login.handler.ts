@@ -19,7 +19,6 @@ export class LoginHandler implements CommandHandler<LoginCommand, AuthTokens> {
     private readonly hasher: PasswordHasher,
     private readonly refreshTokens: RefreshTokenGenerator,
     private readonly accessTokens: AccessTokenManager,
-    /** Hash of no one's password, produced by the same hasher. */
     private readonly decoyHash: string,
   ) {}
 

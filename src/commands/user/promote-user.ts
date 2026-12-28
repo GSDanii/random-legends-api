@@ -1,4 +1,3 @@
-// Entry point of `user:promote -- <email>`. There is no endpoint that grants the role.
 import { DataSource } from 'typeorm';
 import { PromoteUserCommand } from '#user/application/user/promote-user/promote-user.command';
 import { PromoteUserHandler } from '#user/application/user/promote-user/promote-user.handler';
@@ -8,7 +7,6 @@ import { runCommand } from '#/commands/run-command';
 import { loadDatabaseUrl } from '#/config/env';
 import { databaseOptions } from '#/database/database.options';
 
-// Without the module, which also needs the secret of the access tokens.
 export async function promoteUser(databaseUrl: string, email: string) {
   const dataSource = new DataSource({ ...databaseOptions(databaseUrl), entities: [userSchema] });
   await dataSource.initialize();
@@ -21,7 +19,6 @@ export async function promoteUser(databaseUrl: string, email: string) {
   }
 }
 
-// The e2e tests import promoteUser without running the command.
 if (require.main === module) {
   void runCommand('User promotion', async () => {
     const [input] = process.argv.slice(2);

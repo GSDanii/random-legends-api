@@ -23,7 +23,6 @@ export interface PostView {
   readonly updatedAt: Date;
 }
 
-/** Adds the data of other contexts, asked for once for all the posts. */
 export class PostViewBuilder {
   constructor(
     private readonly users: UserGetter,

@@ -1,6 +1,5 @@
 import { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
 
-/** The group of platforms that serves matches. */
 export enum RiotRegion {
   Americas = 'americas',
   Asia = 'asia',

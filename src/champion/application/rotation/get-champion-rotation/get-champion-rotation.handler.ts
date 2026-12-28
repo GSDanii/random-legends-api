@@ -25,7 +25,6 @@ export class GetChampionRotationHandler implements QueryHandler<
       this.catalog.describeByKeys(rotation.championKeys),
       this.catalog.describeByKeys(rotation.newPlayerChampionKeys),
     ]);
-    // Not one known champion: the catalog has not been synchronised.
     if (champions.size === 0 && newPlayerChampions.size === 0) throw new CatalogNotReadyException();
 
     return {

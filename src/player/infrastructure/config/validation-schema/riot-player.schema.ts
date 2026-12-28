@@ -8,7 +8,6 @@ import type {
   RiotSummonerDto,
 } from '#player/infrastructure/repository/riot-api/riot-api.types';
 
-// Riot sends more fields than are used, and any of the used ones missing is an error.
 const options: Joi.ValidationOptions = { presence: 'required', convert: false };
 
 const text = () => Joi.string();
