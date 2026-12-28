@@ -81,10 +81,10 @@ Paths are relative to `/api/v1`, except the health checks.
 | DELETE | `/users/me/favourite-champions/:id`                                    | token           | Remove a favourite                                       |
 | PUT    | `/users/me/riot-account`                                               | token           | Link a Riot ID, or replace it                            |
 | GET    | `/users/me/riot-account`                                               | token           | The linked account                                       |
-| DELETE | `/users/me/riot-account`                                               | token           | Unlink it and delete its matches                         |
+| DELETE | `/users/me/riot-account`                                               | token           | Unlink it                                                |
 | GET    | `/users/me/riot-account/league`                                        | token           | Solo and flex rank                                       |
-| GET    | `/users/me/riot-account/matches`                                       | token           | Recent matches by `type`, with `page` and `pageSize`     |
-| GET    | `/users/me/riot-account/matches/:matchId`                              | token           | One match, with everyone who played it                   |
+| GET    | `/users/me/riot-account/matches`                                       | token           | Recent matches by `type`, with both teams, paginated     |
+| GET    | `/users/me/riot-account/matches/:matchId`                              | token           | One match, its players and both teams                    |
 | GET    | `/users/me/riot-account/matches/:matchId/participants/:number`         | token           | Riot ID and rank of one of its players                   |
 | GET    | `/users/me/riot-account/matches/:matchId/participants/:number/matches` | token           | Recent matches of that player                            |
 | GET    | `/posts`                                                               | public          | Newest first, by `championId`, with `cursor` and `limit` |
@@ -165,10 +165,10 @@ erDiagram
   posts ||--o{ comments : receives
   users ||--o{ comments : writes
   users ||--o| riot_accounts : links
-  riot_accounts ||--o{ player_matches : played
 ```
 
-One more table stands alone: `catalog_sync`, a single row with the synchronised version.
+Three more tables stand alone: `summoner_spells`, `runes` and `catalog_sync`, a single row with the
+synchronised version. Matches are not stored.
 The schema only changes through [migrations](src/database/migrations).
 
 ## Decisions and trade-offs
@@ -207,10 +207,12 @@ The schema only changes through [migrations](src/database/migrations).
 ### Champions
 
 - **The catalogue is a local copy.** Requests never wait for Riot, and the API keeps working when Riot
-  is down. The cost is running `sync` after each patch.
+  is down. The cost is running `sync` after each patch, and after an upgrade that adds to the catalogue:
+  until then, summoner spells and runes have no name or image.
 - **A synchronisation is all or nothing.** It downloads and validates everything before opening the
   transaction, and two at once do not overlap. Champions are never deleted, because they may be
-  someone's favourite; items that disappear are no longer used in builds.
+  someone's favourite, and neither are summoner spells or runes, which old matches use; items that
+  disappear are no longer used in builds.
 - **Which items a build can use is a deduction.** Data Dragon mixes in items from other game modes
   without documenting how to tell them apart. [The rule](src/champion/domain/entity/item.entity.ts) lives in
   one place.
@@ -236,18 +238,26 @@ The schema only changes through [migrations](src/database/migrations).
 - **A linked account is not proof of ownership.** That takes Riot's own sign-in, which is only given to approved
   products. So only the user who linked it can see it, and two users can link the same one.
 - **Other players are only reached through a match played with them.** There is no player search, and no answer
-  carries Riot's internal identifiers. What is shown of them stays in memory for a few minutes and is never saved.
-- **Players that the game hides stay hidden**, and custom games are never shown: Riot asks for both.
+  carries Riot's internal identifiers. What is shown of them stays in memory for at most an hour and is never saved.
+- **Players that the game hides stay hidden**, and custom games are never shown: Riot asks for both. A match
+  where a rival was hidden is left out of their list, as it would tell who they were, so a page of a rival can
+  bring fewer matches than asked.
 - **Items may have no name.** The catalogue only keeps what a build can use, but every item has its picture.
-- **The user's own matches are stored.** They never change, so each one is downloaded once and saved as it arrives: a
-  failure half way does not waste the others. A page of five costs six calls the first time and one afterwards.
+- **Matches are cached in memory, not stored.** A match never changes and carries data of ten people, so it is
+  kept for an hour, up to 500 of them, and nothing of other players reaches the database. A page of five costs
+  six calls to Riot the first time and one while cached. The cost: after a restart or an hour it costs six again,
+  and a development key allows 100 calls every two minutes.
+- **One request brings a whole page.** Each match carries both teams, so a client does not need one call per
+  match. [The match](src/player/domain/value-object/finished-match.value-object.ts) works out the kill
+  participation and what its owner did better than anyone, without sending the numbers of the others.
+- **What Riot leaves out is `null`.** Old matches and odd modes miss fields: they are answered without them
+  rather than with a made up zero. Arena has no `teams`, as Riot does not describe its subteams.
+- **No score and no MVP.** Riot forbids alternatives to its ranking, and a score per match could be one.
 - **League and rotation are cached in memory**, for a minute and an hour. Requests that arrive together share
   one call, and failures are not kept.
 - **Riot's limits are respected.** [The wrapper](src/shared/infrastructure/wrapper/riot-wrapper.ts) retries once
   after a network or server error, never after a refusal. When Riot answers 429 it stops calling that host for as
   long as Riot asks, and the API answers 503 with `Retry-After`.
-- **Matches cannot end up under another account.** Their foreign key includes the player, so switching accounts
-  during a download fails instead of mixing them.
 
 ## Tests
 

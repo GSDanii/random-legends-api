@@ -9,7 +9,6 @@ const RACE_CONSTRAINTS = new Set([
   'users_email_key',
   'users_username_lower_key',
   'comments_post_id_fkey',
-  'player_matches_user_id_puuid_fkey',
 ]);
 
 const TOKEN_USER_CONSTRAINT = /_(user|author)_id_fkey$/;

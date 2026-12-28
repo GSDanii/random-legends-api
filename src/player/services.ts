@@ -6,6 +6,7 @@ import { MatchViewBuilder } from '#player/application/match/match-view-builder.s
 import { RiotPlayerRepository } from '#player/domain/repository/riot-player.repository';
 import { LinkRiotAccountTransactionalService } from '#player/domain/service/link-riot-account.transactional-service';
 import { MatchGetter } from '#player/domain/service/match-getter.service';
+import { MatchHistory } from '#player/domain/service/match-history.service';
 import { RiotAccountGetter } from '#player/domain/service/riot-account-getter.service';
 import { LinkRiotAccountTypeOrmTransactionalService } from '#player/infrastructure/service/link-riot-account.typeorm-transactional-service';
 
@@ -20,6 +21,11 @@ export const services: FactoryProvider[] = [
     provide: MatchGetter,
     inject: [RiotAccountGetter, RiotPlayerRepository],
     useFactory: (...deps: ConstructorParameters<typeof MatchGetter>) => new MatchGetter(...deps),
+  },
+  {
+    provide: MatchHistory,
+    inject: [RiotPlayerRepository],
+    useFactory: (...deps: ConstructorParameters<typeof MatchHistory>) => new MatchHistory(...deps),
   },
   {
     provide: MatchViewBuilder,

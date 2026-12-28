@@ -1,15 +1,73 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import {
   MatchChampionResponse,
   MatchItemResponse,
+  MatchPictureResponse,
+  RiotIdResponse,
 } from '#player/infrastructure/controller/match/search-matches/search-matches.response';
 
-export class RiotIdResponse {
+export class RuneTreeResponse {
+  @ApiProperty({ type: MatchPictureResponse })
+  declare readonly style: MatchPictureResponse;
+
+  @ApiProperty({ type: [MatchPictureResponse] })
+  declare readonly selections: MatchPictureResponse[];
+}
+
+export class RunesResponse {
+  @ApiProperty({
+    type: RuneTreeResponse,
+    description: 'Its first rune is the keystone',
+  })
+  declare readonly primary: RuneTreeResponse;
+
+  @ApiProperty({ type: RuneTreeResponse })
+  declare readonly secondary: RuneTreeResponse;
+}
+
+export class ObjectivesResponse {
   @ApiProperty()
-  declare readonly gameName: string;
+  declare readonly towers: number;
 
   @ApiProperty()
-  declare readonly tagLine: string;
+  declare readonly dragons: number;
+
+  @ApiProperty()
+  declare readonly barons: number;
+
+  @ApiProperty()
+  declare readonly heralds: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly voidgrubs: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly atakhan: number | null;
+}
+
+export class TeamResponse {
+  @ApiProperty({ description: 'The team of its participants' })
+  declare readonly team: number;
+
+  @ApiProperty({ type: ObjectivesResponse })
+  declare readonly objectives: ObjectivesResponse;
+
+  @ApiProperty({
+    type: 'array',
+    items: {
+      type: 'object',
+      nullable: true,
+      allOf: [{ $ref: getSchemaPath(MatchChampionResponse) }],
+    },
+    description: 'An entry is null when the catalogue does not know the champion',
+  })
+  declare readonly bans: (MatchChampionResponse | null)[];
 }
 
 export class ParticipantResponse {
@@ -68,6 +126,59 @@ export class ParticipantResponse {
 
   @ApiProperty({ type: [MatchItemResponse] })
   declare readonly items: MatchItemResponse[];
+
+  @ApiProperty({ type: [MatchPictureResponse] })
+  declare readonly spells: MatchPictureResponse[];
+
+  @ApiProperty({
+    type: RunesResponse,
+    nullable: true,
+  })
+  declare readonly runes: RunesResponse | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly level: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly visionScore: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly wardsPlaced: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly wardsKilled: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Control wards placed',
+  })
+  declare readonly controlWards: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+  })
+  declare readonly damageTaken: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'From 2 for a double kill to 5 for a pentakill',
+  })
+  declare readonly largestMultiKill: number | null;
 }
 
 export class MatchDetailResponse {
@@ -85,4 +196,11 @@ export class MatchDetailResponse {
 
   @ApiProperty({ type: [ParticipantResponse] })
   declare readonly participants: ParticipantResponse[];
+
+  @ApiProperty({
+    type: [TeamResponse],
+    nullable: true,
+    description: 'null when Riot does not describe the teams of the players, as in Arena',
+  })
+  declare readonly teams: TeamResponse[] | null;
 }
