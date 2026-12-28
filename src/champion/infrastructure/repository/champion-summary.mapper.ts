@@ -4,6 +4,14 @@ import type { DataDragonUrls } from '#champion/infrastructure/service/data-drago
 export type SummaryRow = Omit<ChampionSummary, 'imageUrl'>;
 export type VersionedSummaryRow = SummaryRow & { version: string };
 
+export const SUMMARY_COLUMNS = [
+  'champion.id AS id',
+  'champion.name AS name',
+  'champion.title AS title',
+  'champion.tags AS tags',
+  'sync.version AS version',
+];
+
 export const toSummary = (
   row: SummaryRow,
   version: string,

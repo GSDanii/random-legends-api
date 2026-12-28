@@ -14,6 +14,6 @@ export class GetLeagueHandler implements QueryHandler<GetLeagueQuery, LeagueEntr
 
   async handle({ userId }: GetLeagueQuery): Promise<LeagueEntry[]> {
     const account = await this.accounts.get(userId);
-    return this.players.getLeague(account);
+    return await this.players.getLeague(account);
   }
 }

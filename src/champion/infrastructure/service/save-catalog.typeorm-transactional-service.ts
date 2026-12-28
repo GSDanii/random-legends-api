@@ -3,21 +3,19 @@ import { CatalogSync } from '#champion/domain/entity/catalog-sync.entity';
 import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
 import { Item } from '#champion/domain/entity/item.entity';
-import {
-  type NewCatalog,
+import type {
+  NewCatalog,
   SaveCatalogTransactionalService,
 } from '#champion/domain/service/save-catalog.transactional-service';
 
-export class SaveCatalogTypeOrmTransactionalService extends SaveCatalogTransactionalService {
-  constructor(private readonly dataSource: DataSource) {
-    super();
-  }
+export class SaveCatalogTypeOrmTransactionalService implements SaveCatalogTransactionalService {
+  constructor(private readonly dataSource: DataSource) {}
 
-  execute(
+  async execute(
     { sync, champions, items }: NewCatalog,
     previousVersion: string | null,
   ): Promise<string | null> {
-    return this.dataSource.transaction(async (manager) => {
+    return await this.dataSource.transaction(async (manager) => {
       // The whole table, because before the first synchronisation there is no row to lock.
       // Readers are not blocked.
       await manager.query('LOCK TABLE catalog_sync IN EXCLUSIVE MODE');

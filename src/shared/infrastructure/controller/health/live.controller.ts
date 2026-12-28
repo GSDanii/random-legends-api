@@ -19,7 +19,7 @@ export class LiveController {
     description: 'The process is running',
     schema: healthSchema,
   })
-  check() {
-    return this.health.check([]);
+  async check() {
+    return await this.health.check([]);
   }
 }

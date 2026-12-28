@@ -1,16 +1,22 @@
 import type { DataSource } from 'typeorm';
 import { CatalogSync } from '#champion/domain/entity/catalog-sync.entity';
+import { Champion } from '#champion/domain/entity/champion.entity';
 import type { ChampionTag } from '#champion/domain/enum/champion-tag.enum';
 import { ItemKind } from '#champion/domain/enum/item-kind.enum';
-import {
-  type BuildItem,
-  type BuildPool,
-  type CatalogDescription,
+import type {
+  BuildItem,
+  BuildPool,
+  CatalogDescription,
   CatalogRepository,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 import type { DataDragonUrls } from '#champion/infrastructure/service/data-dragon-urls.service';
-import { type SummaryRow, toSummary, type VersionedSummaryRow } from './champion-summary.mapper';
+import {
+  SUMMARY_COLUMNS,
+  type SummaryRow,
+  toSummary,
+  type VersionedSummaryRow,
+} from './champion-summary.mapper';
 
 interface PoolRow {
   version: string;
@@ -24,13 +30,11 @@ interface DescriptionRow {
   items: { id: number; name: string }[];
 }
 
-export class CatalogPostgresRepository extends CatalogRepository {
+export class CatalogPostgresRepository implements CatalogRepository {
   constructor(
     private readonly dataSource: DataSource,
     private readonly urls: DataDragonUrls,
-  ) {
-    super();
-  }
+  ) {}
 
   async getVersion(): Promise<string | null> {
     const synced = await this.dataSource.getRepository(CatalogSync).findOneBy({ id: true });
@@ -76,13 +80,15 @@ export class CatalogPostgresRepository extends CatalogRepository {
   }
 
   async describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
-    const rows = await this.dataSource.manager.query<(VersionedSummaryRow & { key: number })[]>(
-      `SELECT c.riot_key AS key, c.id, c.name, c.title, c.tags, s.version
-       FROM champions c CROSS JOIN catalog_sync s
-       WHERE c.riot_key = ANY ($1::int[])
-       ORDER BY c.name, c.id`,
-      [keys],
-    );
+    const rows = await this.dataSource
+      .getRepository(Champion)
+      .createQueryBuilder('champion')
+      .innerJoin(CatalogSync, 'sync', 'TRUE')
+      .select([...SUMMARY_COLUMNS, 'champion.riotKey AS key'])
+      .where('champion.riotKey = ANY (:keys)', { keys })
+      .orderBy('champion.name')
+      .addOrderBy('champion.id')
+      .getRawMany<VersionedSummaryRow & { key: number }>();
     return new Map(
       rows.map(({ key, version, ...row }) => [key, toSummary(row, version, this.urls)]),
     );

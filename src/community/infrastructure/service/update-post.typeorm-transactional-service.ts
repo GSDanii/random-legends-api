@@ -1,23 +1,22 @@
 import type { DataSource } from 'typeorm';
 import type { Post } from '#community/domain/entity/post.entity';
-import { UpdatePostTransactionalService } from '#community/domain/service/update-post.transactional-service';
+import type { UpdatePostTransactionalService } from '#community/domain/service/update-post.transactional-service';
+import { postItemSchema } from '#community/infrastructure/config/schema/post-item.schema';
+import { postSchema } from '#community/infrastructure/config/schema/post.schema';
 import { insertPostItems } from './insert-post-items.service';
 
-export class UpdatePostTypeOrmTransactionalService extends UpdatePostTransactionalService {
-  constructor(private readonly dataSource: DataSource) {
-    super();
-  }
+export class UpdatePostTypeOrmTransactionalService implements UpdatePostTransactionalService {
+  constructor(private readonly dataSource: DataSource) {}
 
-  execute(post: Post): Promise<boolean> {
+  async execute(post: Post): Promise<boolean> {
     const { id, title, body, build, updatedAt } = post;
-    return this.dataSource.transaction(async (manager) => {
+    return await this.dataSource.transaction(async (manager) => {
       // First, so the post is locked before its items: two edits cannot mix theirs.
-      const [, affected] = await manager.query<[never[], number]>(
-        `UPDATE posts SET title = $2, body = $3, champion_id = $4, updated_at = $5 WHERE id = $1`,
-        [id, title, body, build?.championId ?? null, updatedAt],
-      );
+      const { affected } = await manager
+        .getRepository(postSchema)
+        .update({ id }, { title, body, championId: build?.championId ?? null, updatedAt });
       if (affected === 0) return false;
-      await manager.query(`DELETE FROM post_items WHERE post_id = $1`, [id]);
+      await manager.getRepository(postItemSchema).delete({ postId: id });
       await insertPostItems(manager, post);
       return true;
     });

@@ -7,14 +7,14 @@ import type { ChampionSummary } from '#champion/domain/repository/champion.repos
 export class CatalogGetter {
   constructor(private readonly catalog: CatalogRepository) {}
 
-  describe(
+  async describe(
     championIds: readonly string[],
     itemIds: readonly number[],
   ): Promise<CatalogDescription> {
-    return this.catalog.describe(championIds, itemIds);
+    return await this.catalog.describe(championIds, itemIds);
   }
 
-  describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
-    return this.catalog.describeByKeys(keys);
+  async describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
+    return await this.catalog.describeByKeys(keys);
   }
 }

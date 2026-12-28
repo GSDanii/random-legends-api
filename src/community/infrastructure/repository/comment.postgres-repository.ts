@@ -1,31 +1,27 @@
 import type { DataSource } from 'typeorm';
 import { Comment } from '#community/domain/entity/comment.entity';
-import {
-  type CommentCriteria,
-  type CommentRecord,
+import type {
+  CommentCriteria,
+  CommentRecord,
   CommentRepository,
 } from '#community/domain/repository/comment.repository';
 
-export class CommentPostgresRepository extends CommentRepository {
-  constructor(private readonly dataSource: DataSource) {
-    super();
+export class CommentPostgresRepository implements CommentRepository {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async matching({ postId, after, limit }: CommentCriteria): Promise<CommentRecord[]> {
+    const query = this.comments
+      .createQueryBuilder('comment')
+      .where('comment.postId = :postId', { postId })
+      .orderBy('comment.createdAt')
+      .addOrderBy('comment.id')
+      .limit(limit);
+    if (after) query.andWhere('(comment.createdAt, comment.id) > (:createdAt, :id)', { ...after });
+    return await query.getMany();
   }
 
-  matching({ postId, after, limit }: CommentCriteria): Promise<CommentRecord[]> {
-    const parameters: (string | number | Date)[] = [postId];
-    const newer = after
-      ? `AND (created_at, id) > ($${parameters.push(after.createdAt)}, $${parameters.push(after.id)})`
-      : '';
-    return this.dataSource.manager.query<CommentRecord[]>(
-      `SELECT id, post_id AS "postId", author_id AS "authorId", body, created_at AS "createdAt"
-       FROM comments WHERE post_id = $1 ${newer}
-       ORDER BY created_at, id LIMIT $${parameters.push(limit)}`,
-      parameters,
-    );
-  }
-
-  get(id: string): Promise<Comment | null> {
-    return this.comments.findOneBy({ id });
+  async get(id: string): Promise<Comment | null> {
+    return await this.comments.findOneBy({ id });
   }
 
   async save(comment: Comment): Promise<void> {

@@ -1,86 +1,91 @@
 import type { DataSource } from 'typeorm';
-import {
-  type ChampionCriteria,
-  type ChampionDetail,
-  type ChampionPage,
+import { CatalogSync } from '#champion/domain/entity/catalog-sync.entity';
+import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
+import { Champion } from '#champion/domain/entity/champion.entity';
+import type {
+  ChampionCriteria,
+  ChampionDetail,
+  ChampionPage,
   ChampionRepository,
 } from '#champion/domain/repository/champion.repository';
 import type { DataDragonUrls } from '#champion/infrastructure/service/data-dragon-urls.service';
-import { toSummary, type VersionedSummaryRow } from './champion-summary.mapper';
+import { SUMMARY_COLUMNS, toSummary, type VersionedSummaryRow } from './champion-summary.mapper';
 
 type DetailRow = Omit<ChampionDetail, 'imageUrl' | 'skins'> & { version: string };
 
-export class ChampionPostgresRepository extends ChampionRepository {
+export class ChampionPostgresRepository implements ChampionRepository {
   constructor(
     private readonly dataSource: DataSource,
     private readonly urls: DataDragonUrls,
-  ) {
-    super();
-  }
+  ) {}
 
   async matching({ tag, search, page, pageSize }: ChampionCriteria): Promise<ChampionPage> {
-    const conditions: string[] = [];
-    const parameters: string[] = [];
-    if (tag) conditions.push(`$${parameters.push(tag)} = ANY (tags)`);
+    const query = this.champions.createQueryBuilder('champion');
+    if (tag) query.andWhere(':tag = ANY (champion.tags)', { tag });
     if (search) {
       const literal = search.replaceAll(/[\\%_]/g, '\\$&');
-      conditions.push(`name ILIKE $${parameters.push(`%${literal}%`)}`);
+      query.andWhere('champion.name ILIKE :name', { name: `%${literal}%` });
     }
-    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    const limit = `$${parameters.length + 1}`;
-    const offset = `$${parameters.length + 2}`;
 
-    const { manager } = this.dataSource;
-    const [counts, rows] = await Promise.all([
-      manager.query<{ total: number }[]>(
-        `SELECT count(*)::int AS total FROM champions ${where}`,
-        parameters,
-      ),
-      manager.query<VersionedSummaryRow[]>(
-        `SELECT id, name, title, tags, version
-         FROM champions CROSS JOIN (SELECT version FROM catalog_sync) s ${where}
-         ORDER BY name, id LIMIT ${limit} OFFSET ${offset}`,
-        [...parameters, pageSize, (page - 1) * pageSize],
-      ),
+    const [total, rows] = await Promise.all([
+      query.getCount(),
+      query
+        .clone()
+        .innerJoin(CatalogSync, 'sync', 'TRUE')
+        .select(SUMMARY_COLUMNS)
+        .orderBy('champion.name')
+        .addOrderBy('champion.id')
+        .limit(pageSize)
+        .offset((page - 1) * pageSize)
+        .getRawMany<VersionedSummaryRow>(),
     ]);
 
     return {
-      total: counts[0]?.total ?? 0,
+      total,
       items: rows.map(({ version, ...row }) => toSummary(row, version, this.urls)),
     };
   }
 
   async get(id: string): Promise<ChampionDetail | null> {
-    const { manager } = this.dataSource;
-    const [champions, skins] = await Promise.all([
-      manager.query<DetailRow[]>(
-        `SELECT c.id, c.name, c.title, c.tags, c.lore, c.resource, c.difficulty,
-                c.ally_tips AS "allyTips", c.enemy_tips AS "enemyTips", c.stats, s.version
-         FROM champions c CROSS JOIN catalog_sync s
-         WHERE c.id = $1`,
-        [id],
-      ),
-      manager.query<{ num: number; name: string }[]>(
-        `SELECT num, name FROM champion_skins WHERE champion_id = $1 ORDER BY num`,
-        [id],
-      ),
+    const [champion, skins] = await Promise.all([
+      this.champions
+        .createQueryBuilder('champion')
+        .innerJoin(CatalogSync, 'sync', 'TRUE')
+        .select([
+          ...SUMMARY_COLUMNS,
+          'champion.lore AS lore',
+          'champion.resource AS resource',
+          'champion.difficulty AS difficulty',
+          'champion.allyTips AS "allyTips"',
+          'champion.enemyTips AS "enemyTips"',
+          'champion.stats AS stats',
+        ])
+        .where('champion.id = :id', { id })
+        .getRawOne<DetailRow>(),
+      this.dataSource.getRepository(ChampionSkin).find({
+        where: { championId: id },
+        order: { num: 'ASC' },
+      }),
     ]);
-    const [champion] = champions;
     if (!champion) return null;
 
     const { version, ...detail } = champion;
     return {
       ...detail,
       imageUrl: this.urls.championImage(version, id),
-      skins: skins.map((skin) => ({ ...skin, splashUrl: this.urls.championSplash(id, skin.num) })),
+      skins: skins.map(({ num, name }) => ({
+        num,
+        name,
+        splashUrl: this.urls.championSplash(id, num),
+      })),
     };
   }
 
   async existsById(id: string): Promise<boolean> {
-    const rows = await this.dataSource.manager.query<{ id: string }[]>(
-      `SELECT id FROM champions WHERE id = $1`,
-      [id],
-    );
-    return rows.length > 0;
+    return await this.champions.existsBy({ id });
+  }
+
+  private get champions() {
+    return this.dataSource.getRepository(Champion);
   }
 }

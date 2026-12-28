@@ -19,6 +19,6 @@ export class GetChampionController {
   })
   @ApiProblemResponse(404, 'The champion does not exist')
   async get(@Param('id') id: string) {
-    return this.getChampion.handle(new GetChampionQuery(id));
+    return await this.getChampion.handle(new GetChampionQuery(id));
   }
 }

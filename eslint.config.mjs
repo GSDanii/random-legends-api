@@ -138,6 +138,13 @@ export default defineConfig(
     files: ['src/*/infrastructure/config/schema/*.ts'],
     rules: { 'local/object-newline': ['error', 1] },
   },
+  {
+    files: ['src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/promise-function-async': ['error', { checkArrowFunctions: false }],
+      '@typescript-eslint/return-await': ['error', 'always'],
+    },
+  },
   restrict(['**/*.ts']),
   restrict(['src/**/*.ts'], noTestCode),
   restrict(['src/**/*.spec.ts']),

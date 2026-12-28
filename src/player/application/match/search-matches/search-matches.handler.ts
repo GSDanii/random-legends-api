@@ -33,7 +33,7 @@ export class SearchMatchesHandler implements QueryHandler<SearchMatchesQuery, Ma
     const saved = await this.matches.findByIds(account, ids);
     const known = new Map(saved.map((match) => [match.id, match]));
 
-    const loads = ids.map(async (id) => known.get(id) ?? this.download(account, id));
+    const loads = ids.map(async (id) => await (known.get(id) ?? this.download(account, id)));
     // All of them finish before a failure is answered, so what was downloaded gets saved.
     await Promise.allSettled(loads);
     const found = (await Promise.all(loads)).filter((match) => match !== null);

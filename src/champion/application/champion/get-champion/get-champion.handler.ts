@@ -6,7 +6,7 @@ import type { GetChampionQuery } from './get-champion.query';
 export class GetChampionHandler implements QueryHandler<GetChampionQuery, ChampionDetail> {
   constructor(private readonly champions: ChampionGetter) {}
 
-  handle({ id }: GetChampionQuery): Promise<ChampionDetail> {
-    return this.champions.get(id);
+  async handle({ id }: GetChampionQuery): Promise<ChampionDetail> {
+    return await this.champions.get(id);
   }
 }

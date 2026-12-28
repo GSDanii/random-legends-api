@@ -1,7 +1,7 @@
 import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
-import {
-  type PublishedCatalog,
+import type {
+  PublishedCatalog,
   PublishedCatalogRepository,
 } from '#champion/domain/repository/published-catalog.repository';
 import {
@@ -16,10 +16,8 @@ const SUMMONERS_RIFT_MAP = '11';
 const dataPath = (version: string, file: 'championFull.json' | 'item.json') =>
   `/cdn/${version}/data/en_US/${file}`;
 
-export class DataDragonRepository extends PublishedCatalogRepository {
-  constructor(private readonly dataDragon: DataDragonWrapper) {
-    super();
-  }
+export class DataDragonRepository implements PublishedCatalogRepository {
+  constructor(private readonly dataDragon: DataDragonWrapper) {}
 
   async getLatestVersion(): Promise<string> {
     const [latest] = await this.dataDragon.get('/api/versions.json', versionsSchema);

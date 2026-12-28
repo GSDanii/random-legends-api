@@ -45,7 +45,9 @@ describe('HTTP conventions', () => {
 
   it('answers a generic 500 that hides the message of an unexpected error', async () => {
     const failure = new Error('secret connection string');
-    const spy = jest.spyOn(app.get(DataSource).manager, 'query').mockRejectedValueOnce(failure);
+    const spy = jest.spyOn(app.get(DataSource), 'createQueryRunner').mockImplementationOnce(() => {
+      throw failure;
+    });
     try {
       const response = await request(app.getHttpServer()).get('/api/v1/champions').expect(500);
 

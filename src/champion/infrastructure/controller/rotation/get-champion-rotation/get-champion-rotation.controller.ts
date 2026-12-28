@@ -20,6 +20,6 @@ export class GetChampionRotationController {
   })
   @ApiProblemResponse(503, 'Riot is not available, or the catalog is not ready')
   async get() {
-    return this.getChampionRotation.handle();
+    return await this.getChampionRotation.handle();
   }
 }

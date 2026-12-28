@@ -1,14 +1,12 @@
 import type { DataSource } from 'typeorm';
 import { Session } from '#user/domain/entity/session.entity';
-import { SessionRepository } from '#user/domain/repository/session.repository';
+import type { SessionRepository } from '#user/domain/repository/session.repository';
 
-export class SessionPostgresRepository extends SessionRepository {
-  constructor(private readonly dataSource: DataSource) {
-    super();
-  }
+export class SessionPostgresRepository implements SessionRepository {
+  constructor(private readonly dataSource: DataSource) {}
 
-  get(id: string): Promise<Session | null> {
-    return this.dataSource.getRepository(Session).findOneBy({ id });
+  async get(id: string): Promise<Session | null> {
+    return await this.dataSource.getRepository(Session).findOneBy({ id });
   }
 
   async updateRevocation({ id, revokedAt }: Session): Promise<void> {

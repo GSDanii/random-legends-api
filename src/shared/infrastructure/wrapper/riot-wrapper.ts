@@ -73,7 +73,7 @@ export class RiotWrapper {
         throw this.failure(route, 'was not answered: the API key was rejected');
       }
       if (retries > 0 && (!response || response.status >= 500)) {
-        return this.send(request, retries - 1);
+        return await this.send(request, retries - 1);
       }
       throw this.failure(route, describe(failure));
     }

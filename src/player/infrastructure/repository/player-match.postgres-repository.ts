@@ -1,15 +1,15 @@
 import { type DataSource, In } from 'typeorm';
 import { PlayerMatch } from '#player/domain/entity/player-match.entity';
 import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
-import { PlayerMatchRepository } from '#player/domain/repository/player-match.repository';
+import type { PlayerMatchRepository } from '#player/domain/repository/player-match.repository';
 
-export class PlayerMatchPostgresRepository extends PlayerMatchRepository {
-  constructor(private readonly dataSource: DataSource) {
-    super();
-  }
+export class PlayerMatchPostgresRepository implements PlayerMatchRepository {
+  constructor(private readonly dataSource: DataSource) {}
 
-  findByIds({ userId, puuid }: RiotAccount, ids: readonly string[]): Promise<PlayerMatch[]> {
-    return this.dataSource.getRepository(PlayerMatch).findBy({ userId, puuid, id: In([...ids]) });
+  async findByIds({ userId, puuid }: RiotAccount, ids: readonly string[]): Promise<PlayerMatch[]> {
+    return await this.dataSource
+      .getRepository(PlayerMatch)
+      .findBy({ userId, puuid, id: In([...ids]) });
   }
 
   async save(match: PlayerMatch): Promise<void> {

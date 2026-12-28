@@ -22,28 +22,39 @@ export async function withNewVersionAfterEachQuery(
   dataSource: DataSource,
   work: () => Promise<void>,
 ): Promise<void> {
-  const { manager } = dataSource;
-  const query = manager.query.bind(manager);
-  const [synced] = await query<{ version: string }[]>('SELECT version FROM catalog_sync');
+  const createQueryRunner = dataSource.createQueryRunner.bind(dataSource);
+  const publisher = createQueryRunner();
   const publish = (version: string | undefined) =>
-    query('UPDATE catalog_sync SET version = $1', [version]);
-  let previous: Promise<object[]> = Promise.resolve([]);
-  const spy = jest.spyOn(manager, 'query').mockImplementation((sql, parameters) => {
-    const turn = previous;
-    const result = (async () => {
-      await turn;
-      const rows = await query<object[]>(sql, parameters);
-      await publish('9.9.9');
-      return rows;
-    })();
-    previous = result;
-    return result;
+    publisher.query('UPDATE catalog_sync SET version = $1', [version]);
+  const [synced] = await dataSource.query<{ version: string }[]>(
+    'SELECT version FROM catalog_sync',
+  );
+  let queries = 0;
+  let previous: Promise<object> = Promise.resolve({});
+  const spy = jest.spyOn(dataSource, 'createQueryRunner').mockImplementation((mode) => {
+    const runner = createQueryRunner(mode);
+    const query = runner.query.bind(runner);
+    jest.spyOn(runner, 'query').mockImplementation((...args) => {
+      const turn = previous;
+      const result = (async () => {
+        await turn;
+        const rows = (await query(...args)) as object;
+        await publish('9.9.9');
+        queries += 1;
+        return rows;
+      })();
+      previous = result;
+      return result;
+    });
+    return runner;
   });
   try {
     await work();
+    expect(queries).toBeGreaterThan(1);
   } finally {
     spy.mockRestore();
     await publish(synced?.version);
+    await publisher.release();
   }
 }
 

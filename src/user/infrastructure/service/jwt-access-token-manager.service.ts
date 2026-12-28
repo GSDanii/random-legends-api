@@ -1,8 +1,8 @@
 import { JwtService } from '@nestjs/jwt';
 import Joi from 'joi';
 import { UserRole } from '#user/domain/enum/user-role.enum';
-import {
-  type AccessTokenClaims,
+import type {
+  AccessTokenClaims,
   AccessTokenManager,
 } from '#user/domain/service/access-token-manager.service';
 import { isUuid } from '#shared/domain/lib/is-uuid';
@@ -33,11 +33,10 @@ const payloadSchema = Joi.object<Payload, true>({
   stripUnknown: true,
 });
 
-export class JwtAccessTokenManager extends AccessTokenManager {
+export class JwtAccessTokenManager implements AccessTokenManager {
   private readonly jwt: JwtService;
 
   constructor(settings: { secret: string; issuer: string; audience: string }) {
-    super();
     const { secret, issuer, audience } = settings;
     this.jwt = new JwtService({
       secret,

@@ -27,11 +27,11 @@ export class CreateCommentController {
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'The post does not exist')
   @ApiProblemResponse(409, 'The post was deleted while commenting')
-  create(
+  async create(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') postId: string,
     @Body(new JoiRequestBodyValidationPipe(createCommentSchema)) { body }: CreateCommentRequest,
   ) {
-    return this.createComment.handle(new CreateCommentCommand(postId, user.userId, body));
+    return await this.createComment.handle(new CreateCommentCommand(postId, user.userId, body));
   }
 }

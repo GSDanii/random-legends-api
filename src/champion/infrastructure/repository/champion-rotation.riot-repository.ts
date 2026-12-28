@@ -1,5 +1,5 @@
-import {
-  type ChampionRotation,
+import type {
+  ChampionRotation,
   ChampionRotationRepository,
 } from '#champion/domain/repository/champion-rotation.repository';
 import { championRotationSchema } from '#champion/infrastructure/config/validation-schema/champion-rotation.schema';
@@ -11,15 +11,13 @@ const PLATFORM = 'euw1';
 const ROUTE = '/lol/platform/v3/champion-rotations';
 const TTL_MS = 60 * 60 * 1000;
 
-export class ChampionRotationRiotRepository extends ChampionRotationRepository {
+export class ChampionRotationRiotRepository implements ChampionRotationRepository {
   private readonly cache = new TtlCache<ChampionRotation>(TTL_MS, 1);
 
-  constructor(private readonly riot: RiotWrapper) {
-    super();
-  }
+  constructor(private readonly riot: RiotWrapper) {}
 
-  getCurrent(): Promise<ChampionRotation> {
-    return this.cache.get(PLATFORM, () => this.download());
+  async getCurrent(): Promise<ChampionRotation> {
+    return await this.cache.get(PLATFORM, () => this.download());
   }
 
   private async download(): Promise<ChampionRotation> {

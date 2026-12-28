@@ -9,7 +9,7 @@ export class SearchFavouriteChampionsHandler implements QueryHandler<
 > {
   constructor(private readonly favourites: FavouriteChampionRepository) {}
 
-  handle(query: SearchFavouriteChampionsQuery): Promise<ChampionPage> {
-    return this.favourites.matching(query);
+  async handle(query: SearchFavouriteChampionsQuery): Promise<ChampionPage> {
+    return await this.favourites.matching(query);
   }
 }

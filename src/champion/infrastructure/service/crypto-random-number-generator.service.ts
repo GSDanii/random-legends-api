@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { RandomNumberGenerator } from '#champion/domain/service/random-number-generator.service';
+import type { RandomNumberGenerator } from '#champion/domain/service/random-number-generator.service';
 
-export class CryptoRandomNumberGenerator extends RandomNumberGenerator {
+export class CryptoRandomNumberGenerator implements RandomNumberGenerator {
   below(max: number): number {
     return randomInt(max);
   }

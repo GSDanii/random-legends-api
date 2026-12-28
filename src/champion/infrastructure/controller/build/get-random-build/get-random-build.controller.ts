@@ -27,6 +27,6 @@ export class GetRandomBuildController {
     @Query(new JoiRequestQueryParamValidationPipe(getRandomBuildSchema))
     query: GetRandomBuildRequest,
   ) {
-    return this.getRandomBuild.handle(new GetRandomBuildQuery(query.tag));
+    return await this.getRandomBuild.handle(new GetRandomBuildQuery(query.tag));
   }
 }

@@ -24,7 +24,7 @@ export class ReadyController {
     schema: healthSchema,
   })
   @ApiProblemResponse(503, 'The database is unreachable')
-  check() {
-    return this.health.check([() => this.database.pingCheck('database')]);
+  async check() {
+    return await this.health.check([() => this.database.pingCheck('database')]);
   }
 }

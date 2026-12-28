@@ -1,11 +1,11 @@
 import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
 import { RankedQueue } from '#player/domain/enum/ranked-queue.enum';
 import { regionOf, RiotRegion } from '#player/domain/enum/riot-region.enum';
-import {
-  type FoundRiotAccount,
-  type LeagueEntry,
-  type MatchIdCriteria,
-  type RiotPlayer,
+import type {
+  FoundRiotAccount,
+  LeagueEntry,
+  MatchIdCriteria,
+  RiotPlayer,
   RiotPlayerRepository,
 } from '#player/domain/repository/riot-player.repository';
 import type { RiotId } from '#player/domain/value-object/riot-id.value-object';
@@ -29,20 +29,18 @@ const QUEUES = [
 ] as const;
 const TIERS_WITHOUT_DIVISION = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
 
-export class RiotPlayerRiotRepository extends RiotPlayerRepository {
+export class RiotPlayerRiotRepository implements RiotPlayerRepository {
   private readonly leagues = new TtlCache<LeagueEntry[]>(LEAGUE_TTL_MS, LEAGUE_CACHE_SIZE);
 
-  constructor(private readonly riot: RiotWrapper) {
-    super();
-  }
+  constructor(private readonly riot: RiotWrapper) {}
 
-  findAccount(
+  async findAccount(
     { gameName, tagLine }: RiotId,
     platform: RiotPlayer['platform'],
   ): Promise<FoundRiotAccount | null> {
     const region = regionOf(platform);
     const route = '/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}';
-    return this.riot.get(
+    return await this.riot.get(
       {
         // account-v1 is not served from sea, and any region knows every account.
         host: region === RiotRegion.Sea ? RiotRegion.Asia : region,
@@ -65,8 +63,8 @@ export class RiotPlayerRiotRepository extends RiotPlayerRepository {
     return summoner !== null;
   }
 
-  getLeague({ puuid, platform }: RiotPlayer): Promise<LeagueEntry[]> {
-    return this.leagues.get(`${platform}:${puuid}`, async () => {
+  async getLeague({ puuid, platform }: RiotPlayer): Promise<LeagueEntry[]> {
+    return await this.leagues.get(`${platform}:${puuid}`, async () => {
       const entries = await this.riot.get(
         {
           host: platform,

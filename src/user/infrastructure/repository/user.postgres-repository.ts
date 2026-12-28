@@ -1,38 +1,37 @@
-import type { DataSource } from 'typeorm';
+import { type DataSource, In, Raw } from 'typeorm';
 import { User } from '#user/domain/entity/user.entity';
-import { UserRepository } from '#user/domain/repository/user.repository';
+import type { UserRepository } from '#user/domain/repository/user.repository';
 
-export class UserPostgresRepository extends UserRepository {
-  constructor(private readonly dataSource: DataSource) {
-    super();
+export class UserPostgresRepository implements UserRepository {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async get(id: string): Promise<User | null> {
+    return await this.users.findOneBy({ id });
   }
 
-  get(id: string): Promise<User | null> {
-    return this.users.findOneBy({ id });
+  async getByEmail(email: string): Promise<User | null> {
+    return await this.users.findOneBy({ email });
   }
 
-  getByEmail(email: string): Promise<User | null> {
-    return this.users.findOneBy({ email });
-  }
-
-  existsByEmail(email: string): Promise<boolean> {
-    return this.users.existsBy({ email });
+  async existsByEmail(email: string): Promise<boolean> {
+    return await this.users.existsBy({ email });
   }
 
   async existsByUsername(username: string): Promise<boolean> {
-    const rows = await this.dataSource.manager.query<{ id: string }[]>(
-      `SELECT id FROM users WHERE lower(username) = lower($1)`,
-      [username],
-    );
-    return rows.length > 0;
+    return await this.users.existsBy({
+      username: Raw((column) => `lower(${column}) = lower(:username)`, { username }),
+    });
   }
 
   async getUsernames(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    const rows = await this.dataSource.manager.query<{ id: string; username: string }[]>(
-      `SELECT id, username FROM users WHERE id = ANY ($1::uuid[])`,
-      [ids],
-    );
-    return new Map(rows.map(({ id, username }) => [id, username]));
+    const users = await this.users.find({
+      select: {
+        id: true,
+        username: true,
+      },
+      where: { id: In([...ids]) },
+    });
+    return new Map(users.map(({ id, username }) => [id, username]));
   }
 
   async save(user: User): Promise<void> {

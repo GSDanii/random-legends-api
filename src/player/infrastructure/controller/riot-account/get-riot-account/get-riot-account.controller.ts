@@ -23,6 +23,6 @@ export class GetRiotAccountController {
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'No Riot account is linked')
   async get(@CurrentUser() user: AuthenticatedUser) {
-    return this.getRiotAccount.handle(new GetRiotAccountQuery(user.userId));
+    return await this.getRiotAccount.handle(new GetRiotAccountQuery(user.userId));
   }
 }

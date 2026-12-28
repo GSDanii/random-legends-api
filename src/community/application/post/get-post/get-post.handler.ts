@@ -13,6 +13,6 @@ export class GetPostHandler implements QueryHandler<GetPostQuery, PostView> {
   ) {}
 
   async handle({ id }: GetPostQuery): Promise<PostView> {
-    return this.views.buildOne(await this.posts.get(id));
+    return await this.views.buildOne(await this.posts.get(id));
   }
 }

@@ -135,6 +135,12 @@ describe('Identity and access', () => {
       expect(response.text).not.toContain(email);
     });
 
+    it('does not take an underscore in a username for any character', async () => {
+      await api.register('a@example.com', 'AhriXx').expect(201);
+
+      await api.register('b@example.com', 'ahri_x').expect(201);
+    });
+
     it.each<[string, [string, string], [string, string]]>([
       ['email_taken', [EMAIL, 'First'], [EMAIL, 'Second']],
       ['username_taken', ['a@example.com', 'Ahri'], ['b@example.com', 'AHRI']],

@@ -1,15 +1,13 @@
 import type { DataSource } from 'typeorm';
 import { RefreshToken } from '#user/domain/entity/refresh-token.entity';
 import { Session } from '#user/domain/entity/session.entity';
-import { CreateSessionTransactionalService } from '#user/domain/service/create-session.transactional-service';
+import type { CreateSessionTransactionalService } from '#user/domain/service/create-session.transactional-service';
 
-export class CreateSessionTypeOrmTransactionalService extends CreateSessionTransactionalService {
-  constructor(private readonly dataSource: DataSource) {
-    super();
-  }
+export class CreateSessionTypeOrmTransactionalService implements CreateSessionTransactionalService {
+  constructor(private readonly dataSource: DataSource) {}
 
-  execute(session: Session, refreshToken: RefreshToken): Promise<void> {
-    return this.dataSource.transaction(async (manager) => {
+  async execute(session: Session, refreshToken: RefreshToken): Promise<void> {
+    return await this.dataSource.transaction(async (manager) => {
       await manager.getRepository(Session).insert(session);
       await manager.getRepository(RefreshToken).insert(refreshToken);
     });

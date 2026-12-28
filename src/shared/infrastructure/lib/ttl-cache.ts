@@ -8,7 +8,7 @@ export class TtlCache<T> {
 
   async get(key: string, load: () => Promise<T>): Promise<T> {
     const cached = this.entries.get(key);
-    if (cached && Date.now() < cached.expiresAt) return cached.value;
+    if (cached && Date.now() < cached.expiresAt) return await cached.value;
 
     const value = load();
     this.store(key, value);
@@ -16,7 +16,7 @@ export class TtlCache<T> {
     if (result.status === 'rejected' && this.entries.get(key)?.value === value) {
       this.entries.delete(key);
     }
-    return value;
+    return await value;
   }
 
   private store(key: string, value: Promise<T>): void {
