@@ -1,0 +1,67 @@
+name: random-legends-api
+
+x-app: &app
+  image: random-legends-api:local
+  env_file:
+    - path: .env
+      required: false
+
+# Local-only database credentials.
+x-postgres: &postgres
+  image: postgres:17
+  environment: &postgres-environment
+    POSTGRES_USER: random_legends
+    POSTGRES_PASSWORD: random_legends
+    POSTGRES_DB: random_legends
+  healthcheck:
+    # Over TCP, so the temporary server used during initialisation does not count.
+    test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+    interval: 2s
+    timeout: 3s
+    retries: 15
+
+services:
+  db:
+    <<: *postgres
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      <<: *postgres-environment
+      POSTGRES_DB: random_legends_test
+    ports:
+      - '127.0.0.1:5434:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  migrate:
+    <<: *app
+    build: .
+    command:
+      ['node', 'node_modules/typeorm/cli.js', 'migration:run', '-d', 'dist/database/data-source.js']
+    environment: &app-environment
+      NODE_ENV: production
+      DATABASE_URL: postgres://random_legends:random_legends@db:5432/random_legends
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    pull_policy: never
+    environment:
+      <<: *app-environment
+      PORT: 3000
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
