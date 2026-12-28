@@ -1,10 +1,8 @@
 import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 import { Public } from '#shared/infrastructure/decorators/public.decorator';
-import { healthSchema } from './health.schema';
+import { LiveDocs } from './live.docs';
 
-@ApiTags('health')
 @Controller({
   path: 'health/live',
   version: VERSION_NEUTRAL,
@@ -15,11 +13,8 @@ export class LiveController {
   @Get()
   @Public()
   @HealthCheck({ swaggerDocumentation: false })
-  @ApiOkResponse({
-    description: 'The process is running',
-    schema: healthSchema,
-  })
-  async check() {
+  @LiveDocs()
+  async checkLive() {
     return await this.health.check([]);
   }
 }

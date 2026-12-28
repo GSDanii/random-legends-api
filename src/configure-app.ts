@@ -25,5 +25,7 @@ export function configureApp(app: NestExpressApplication): void {
     .setVersion('1')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, config));
+  SwaggerModule.setup('docs', app, () =>
+    SwaggerModule.createDocument(app, config, { autoTagControllers: false }),
+  );
 }

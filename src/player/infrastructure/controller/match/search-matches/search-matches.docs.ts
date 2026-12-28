@@ -1,0 +1,19 @@
+import { applyDecorators } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { MatchPageResponse } from '#player/infrastructure/controller/match/search-matches/search-matches.response';
+import { ApiProblemResponse } from '#shared/infrastructure/http/problem-details';
+
+export const SearchMatchesDocs = () =>
+  applyDecorators(
+    ApiTags('player'),
+    ApiBearerAuth(),
+    ApiOkResponse({
+      description: 'The most recent matches first. An empty page is the end',
+      type: MatchPageResponse,
+    }),
+    ApiProblemResponse(400, 'A query parameter is not valid'),
+    ApiProblemResponse(401, 'A valid access token is required'),
+    ApiProblemResponse(404, 'No Riot account is linked'),
+    ApiProblemResponse(409, 'The linked account changed meanwhile'),
+    ApiProblemResponse(503, 'Riot is not available'),
+  );

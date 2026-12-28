@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createTestApp } from '#test/support/app';
 
 interface Operation {
+  tags: string[];
   responses: Record<string, { content?: Record<string, { schema?: object }> }>;
 }
 
@@ -18,6 +19,23 @@ describe('OpenAPI document', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('groups the endpoints by topic and not by controller', () => {
+    const operations = Object.values(paths).flatMap((methods) => Object.values(methods));
+    const tags = new Set(operations.flatMap((operation) => operation.tags));
+
+    expect([...tags].sort()).toEqual([
+      'auth',
+      'builds',
+      'champions',
+      'comments',
+      'favourites',
+      'health',
+      'player',
+      'posts',
+      'users',
+    ]);
   });
 
   it.each([
