@@ -5,6 +5,10 @@ export class DataDragonUrls {
     return `${this.baseUrl}/cdn/${version}/img/champion/${championId}.png`;
   }
 
+  championPortrait(championId: string): string {
+    return `${this.baseUrl}/cdn/img/champion/loading/${championId}_0.jpg`;
+  }
+
   itemImage(version: string, itemId: number): string {
     return `${this.baseUrl}/cdn/${version}/img/item/${itemId}.png`;
   }

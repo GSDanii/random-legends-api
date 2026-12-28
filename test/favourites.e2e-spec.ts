@@ -65,6 +65,7 @@ describe('Favourite champions', () => {
           title: 'the Ahri',
           tags: ['Mage', 'Assassin'],
           imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Ahri.png`,
+          portraitUrl: `${baseUrl}/cdn/img/champion/loading/Ahri_0.jpg`,
         },
       ],
       page: 1,

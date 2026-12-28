@@ -61,6 +61,7 @@ describe('Champions', () => {
         title: 'the Ahri',
         tags: ['Mage', 'Assassin'],
         imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Ahri.png`,
+        portraitUrl: `${baseUrl}/cdn/img/champion/loading/Ahri_0.jpg`,
       });
       expect(await namesFor('')).toEqual(['Ahri', 'Annie', 'Sona', 'Wukong']);
     });
@@ -138,6 +139,7 @@ describe('Champions', () => {
         title: 'the Ahri',
         tags: ['Mage', 'Assassin'],
         imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Ahri.png`,
+        portraitUrl: `${baseUrl}/cdn/img/champion/loading/Ahri_0.jpg`,
         lore: 'Lore of Ahri',
         resource: 'Mana',
         difficulty: 5,

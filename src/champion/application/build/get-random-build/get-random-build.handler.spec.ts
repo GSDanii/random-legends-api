@@ -14,6 +14,7 @@ const summary = (id: string): ChampionSummary => ({
   title: id,
   tags: ['Mage'],
   imageUrl: id,
+  portraitUrl: id,
 });
 const item = (id: number): BuildItem => ({
   id,

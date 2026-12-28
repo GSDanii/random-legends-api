@@ -41,7 +41,8 @@ A random build is one champion, one pair of boots and five different legendary i
     "name": "Swain",
     "title": "the Noxian Grand General",
     "tags": ["Mage", "Support"],
-    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Swain.png"
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Swain.png",
+    "portraitUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Swain_0.jpg"
   },
   "boots": {
     "id": 3020,
