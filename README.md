@@ -106,35 +106,35 @@ dependencies: they always point inwards.
 
 ```mermaid
 flowchart LR
-  http["HTTP<br/>controllers, guards, DTOs"] --> application["Application<br/>handlers, ports"]
-  infrastructure["Infrastructure<br/>TypeORM, Argon2, JWT, Data Dragon"] -->|implements ports| application
-  application --> domain["Domain<br/>rules, value objects, errors"]
+  infrastructure["Infrastructure<br/>controllers, repositories, wrappers"] --> application["Application<br/>one command or query per use case"]
+  application --> domain["Domain<br/>entities, rules, abstract repositories"]
+  infrastructure -->|implements repositories| domain
 ```
 
-Domain and application code import no framework or library. A module can only import the small contracts
-another one publishes, and only from its infrastructure: that is how a post gets the name of its author
-without reading the users table. [ESLint enforces both rules](eslint.config.mjs), locally and in CI.
+Domain and application code import no framework or library. A context can only use the `*-getter` services
+another one exports: that is how a post gets the name of its author without reading the users table.
+[ESLint enforces both rules](eslint.config.mjs), locally and in CI.
 
-- **Writes** go `Command -> Handler -> Repository`, through an aggregate where there are rules to protect.
-- **Reads** go `Query -> Handler -> Finder` and return exactly what the endpoint shows.
-
-To follow one request through the layers, start with refreshing a session:
-[controller](src/modules/identity-access/http/controllers/refresh.controller.ts),
-[handler](src/modules/identity-access/application/commands/refresh-session.handler.ts),
-[port](src/modules/identity-access/application/ports/session.repository.ts) and
-[repository](src/modules/identity-access/infrastructure/persistence/typeorm-session.repository.ts).
+Every use case has its own folder, with a command or a query, its handler and its unit test. To follow one
+through the layers, start with refreshing a session:
+[controller](src/user/infrastructure/controller/auth/refresh-session.controller.ts),
+[handler](src/user/application/auth/refresh-session/refresh-session.handler.ts),
+[entity](src/user/domain/entity/session.entity.ts) and
+[transaction](src/user/infrastructure/service/rotate-refresh-token.typeorm-transactional-service.ts).
 
 ```text
 src/
-  building-blocks/   technical pieces shared by the modules, no business rules
+  user/              users, sessions and tokens
+  champion/          catalogue, random builds and favourites
+  community/         posts, comments and who can change them
+    application/     <entity>/<use-case>/ with its command or query, and its handler
+    domain/          entity, value-object, repository, service
+    infrastructure/  controller, config, repository, service
+    community.module.ts  controllers.ts  handlers.ts  repositories.ts  schemas.ts  services.ts
+  shared/            exceptions, error filter, wrappers, decorators
+  commands/          command line entry points
   config/            environment validated at startup
   database/          data source and migrations
-  http/              error filter, logging, health, decorators
-  modules/
-    identity-access/ users, sessions and tokens
-    champions/       catalogue, random builds and favourites
-    community/       posts, comments and who can change them
-      domain/  application/  http/  infrastructure/
 ```
 
 ## Data model
@@ -162,17 +162,21 @@ The schema only changes through [migrations](src/database/migrations).
 ### General
 
 - **Handlers throw, controllers do not handle errors.** Each expected failure is a class with a stable
-  code, thrown by the handler or the domain, and [one filter](src/http/problem-details.filter.ts) turns it
+  code, thrown by the handler or the domain, and [one filter](src/shared/infrastructure/filter/exception.filter.ts) turns it
   into HTTP. Any error rolls its transaction back. The cost: a signature does not say what it can throw,
   so the e2e tests cover every failure.
-- **Zod checks the shape, the domain checks the rules.** Requests reject unknown fields.
-- **Few abstractions on purpose.** There is no event bus or CQRS library, and the catalogue has no
-  aggregates: it is reference data with no rules of its own to protect.
+- **Joi checks the shape, the domain checks the rules.** Requests reject unknown fields.
+- **External calls go through a wrapper.** [The one for Data Dragon](src/shared/infrastructure/wrapper/data-dragon-wrapper.ts)
+  owns the request, its time limit, the log and the error. Repositories only know paths.
+- **Transactions are explicit.** Each one is a `*.transactional-service.ts` that the handler calls, and it holds
+  no network call.
+- **Few abstractions on purpose.** There is no event bus or CQRS library.
 
 ### Identity and access
 
 - **The database guarantees uniqueness**, case-insensitively, so simultaneous registrations cannot
-  both succeed.
+  both succeed. Handlers check first, to name the field that is taken; the loser of an exact tie gets a
+  generic `conflict`.
 - **Passwords** are hashed with Argon2id. A login with an unknown email still verifies a hash, and
   answers exactly like a wrong password.
 - **Strict refresh tokens.** A refresh token works once, and using it again revokes the whole session,
@@ -192,14 +196,14 @@ The schema only changes through [migrations](src/database/migrations).
   transaction, and two at once do not overlap. Champions are never deleted, because they may be
   someone's favourite; items that disappear are no longer used in builds.
 - **Which items a build can use is a deduction.** Data Dragon mixes in items from other game modes
-  without documenting how to tell them apart. [The rule](src/modules/champions/domain/item.ts) lives in
+  without documenting how to tell them apart. [The rule](src/champion/domain/entity/item.entity.ts) lives in
   one place.
 - **No index on search or tag.** With fewer than 200 champions, reading the table is cheaper.
 - **Favourites use `PUT` and `DELETE`**, so repeating a request changes nothing.
 
 ### Community
 
-- **Permissions are a domain rule.** The [post](src/modules/community/domain/post.ts) decides who can edit
+- **Permissions are a domain rule.** The [post](src/community/domain/entity/post.entity.ts) decides who can edit
   or delete it; the guard only says who is asking. Administrators can delete, never rewrite.
 - **There is no endpoint to become an administrator**, only a command (`docker compose run --rm promote
 <email>`). The role travels in the access token, so a change takes up to 15 minutes to apply.
@@ -215,7 +219,7 @@ The schema only changes through [migrations](src/database/migrations).
 
 | Kind | What it covers                                                                       |
 | ---- | ------------------------------------------------------------------------------------ |
-| Unit | Handlers only, with in-memory fakes: that is where the decisions are                 |
+| Unit | Handlers only, with mocks of the repositories                                        |
 | E2E  | HTTP against a real PostgreSQL: SQL, constraints, locks, concurrency and every error |
 
 Value objects, mappers and controllers have no unit tests of their own: they are exercised through the
