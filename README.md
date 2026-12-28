@@ -1,10 +1,16 @@
 # Random Legends API
 
-A League of Legends REST API built with TypeScript, NestJS, PostgreSQL and TypeORM. It is a personal
-project that rebuilds an old Express and MongoDB back end from scratch.
+[![CI](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml/badge.svg)](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml)
 
-The current phase covers identity and access: registration, login with short-lived JWT access tokens,
-rotating refresh tokens, logout and the current user.
+A League of Legends REST API: a searchable catalogue of champions, random builds and favourites, behind
+its own authentication. Built with TypeScript, NestJS, PostgreSQL and TypeORM.
+
+It is a personal project that rebuilds an old Express and MongoDB back end from scratch, with explicit
+architecture boundaries and tests against a real database.
+
+**Contents:** [Quick start](#quick-start) · [Endpoints](#endpoints) · [Architecture](#architecture) ·
+[Data model](#data-model) · [Decisions and trade-offs](#decisions-and-trade-offs) · [Tests](#tests) ·
+[Development](#development) · [Roadmap](#roadmap)
 
 ## Quick start
 
@@ -13,71 +19,183 @@ Requires Docker with Compose.
 ```sh
 git clone https://github.com/GSDanii/random-legends-api.git && cd random-legends-api
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d --wait
+docker compose run --rm sync
 ```
 
+The last command downloads the current catalogue from Riot's public static data; no API key is needed.
 The API listens on `http://localhost:3000`, with interactive documentation at
-[`/docs`](http://localhost:3000/docs). Migrations run before the API starts. Change `JWT_SECRET`
-anywhere other than your own machine.
+[`/docs`](http://localhost:3000/docs).
 
-| Method | Path                    | Access | Purpose                           |
-| ------ | ----------------------- | ------ | --------------------------------- |
-| POST   | `/api/v1/auth/register` | public | Create a user                     |
-| POST   | `/api/v1/auth/login`    | public | Open a session                    |
-| POST   | `/api/v1/auth/refresh`  | public | Rotate the pair of tokens         |
-| POST   | `/api/v1/auth/logout`   | token  | Revoke the session                |
-| GET    | `/api/v1/users/me`      | token  | Current user                      |
-| GET    | `/health/live`          | public | The process is running            |
-| GET    | `/health/ready`         | public | The database answers (503 if not) |
+```sh
+curl "http://localhost:3000/api/v1/random-build?tag=Mage"
+```
 
-Errors are [problem documents](https://www.rfc-editor.org/rfc/rfc9457) with a stable `code`.
+A random build is one champion, one pair of boots and five different legendary items (shortened here):
+
+```json
+{
+  "champion": {
+    "id": "Swain",
+    "name": "Swain",
+    "title": "the Noxian Grand General",
+    "tags": ["Mage", "Support"],
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Swain.png"
+  },
+  "boots": {
+    "id": 3020,
+    "name": "Sorcerer's Shoes",
+    "gold": 1100,
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png"
+  },
+  "items": [
+    {
+      "id": 6610,
+      "name": "Sundered Sky",
+      "gold": 3100,
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6610.png"
+    }
+  ]
+}
+```
+
+## Endpoints
+
+Paths are relative to `/api/v1`, except the health checks.
+
+| Method | Path                                | Access | Purpose                                                |
+| ------ | ----------------------------------- | ------ | ------------------------------------------------------ |
+| POST   | `/auth/register`                    | public | Create a user                                          |
+| POST   | `/auth/login`                       | public | Open a session                                         |
+| POST   | `/auth/refresh`                     | public | Rotate the pair of tokens                              |
+| POST   | `/auth/logout`                      | token  | Revoke the session                                     |
+| GET    | `/users/me`                         | token  | Current user                                           |
+| GET    | `/champions`                        | public | List by `tag` and `search`, with `page` and `pageSize` |
+| GET    | `/champions/:id`                    | public | Lore, stats, tips and skins                            |
+| GET    | `/random-build`                     | public | Random champion, boots and items; optional `tag`       |
+| GET    | `/users/me/favourite-champions`     | token  | Favourites, newest first                               |
+| PUT    | `/users/me/favourite-champions/:id` | token  | Add a favourite                                        |
+| DELETE | `/users/me/favourite-champions/:id` | token  | Remove a favourite                                     |
+| GET    | `/health/live`                      | public | The process is running                                 |
+| GET    | `/health/ready`                     | public | The database answers (503 if not)                      |
+
+Errors are [problem documents](https://www.rfc-editor.org/rfc/rfc9457) with a stable `code`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "code": "champion_not_found",
+  "detail": "The champion does not exist"
+}
+```
 
 ## Architecture
 
-A modular monolith with hexagonal boundaries and separate commands and queries.
+A modular monolith with hexagonal boundaries and separate commands and queries. Arrows are source code
+dependencies: they always point inwards.
 
-```text
-  HTTP (controllers, guards, DTOs)      Infrastructure (TypeORM, Argon2, JWT)
-                 |                                     |
-                 v                                     | implements ports
-            Application (command and query handlers, ports) <---+
-                 |
-                 v
-              Domain (aggregates, value objects, errors)
+```mermaid
+flowchart LR
+  http["HTTP<br/>controllers, guards, DTOs"] --> application["Application<br/>handlers, ports"]
+  infrastructure["Infrastructure<br/>TypeORM, Argon2, JWT, Data Dragon"] -->|implements ports| application
+  application --> domain["Domain<br/>rules, value objects, errors"]
 ```
 
-Writes go `Command -> Handler -> Repository -> Aggregate`; reads go
-`Query -> Handler -> Finder -> Projection`. Domain and application code import no framework or
-library; ESLint enforces it, locally and in CI.
+Domain and application code import no framework or library, and one module does not import another.
+[ESLint enforces both](eslint.config.mjs), locally and in CI.
+
+- **Writes** go `Command -> Handler -> Repository`, through an aggregate where there are rules to protect.
+- **Reads** go `Query -> Handler -> Finder` and return exactly what the endpoint shows.
+
+To follow one request through the layers, start with refreshing a session:
+[controller](src/modules/identity-access/http/controllers/refresh.controller.ts),
+[handler](src/modules/identity-access/application/commands/refresh-session.handler.ts),
+[port](src/modules/identity-access/application/ports/session.repository.ts) and
+[repository](src/modules/identity-access/infrastructure/persistence/typeorm-session.repository.ts).
 
 ```text
 src/
-  building-blocks/{domain,application,infrastructure}/   technical pieces, no business rules
-  config/                                                environment validated at startup
-  database/                                              data source and migrations
-  http/                                                  error filter, logging, health, decorators
-  modules/identity-access/{domain,application,http,infrastructure}/
+  building-blocks/   technical pieces shared by the modules, no business rules
+  config/            environment validated at startup
+  database/          data source and migrations
+  http/              error filter, logging, health, decorators
+  modules/
+    identity-access/ users, sessions and tokens
+    champions/       catalogue, random builds and favourites
+      domain/  application/  http/  infrastructure/
 ```
+
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : opens
+  sessions ||--o{ refresh_tokens : rotates
+  users ||--o{ favourite_champions : marks
+  champions ||--o{ favourite_champions : "is marked in"
+  champions ||--o{ champion_skins : has
+```
+
+Two more tables stand alone: `items`, and `catalog_sync`, a single row with the synchronised version.
+The schema only changes through [migrations](src/database/migrations).
 
 ## Decisions and trade-offs
 
-- **Expected failures are values.** Handlers return a `Result`; one filter maps it to HTTP. A failed
-  result rolls its transaction back.
-- **Zod checks the shape, the domain checks the rules.** Request bodies reject unknown fields, and
-  each rule lives in one value object.
+### General
+
+- **Expected failures are values.** Handlers return a `Result`, and [one filter](src/http/problem-details.filter.ts)
+  maps it to HTTP. A failed result rolls its transaction back.
+- **Zod checks the shape, the domain checks the rules.** Requests reject unknown fields.
+- **Few abstractions on purpose.** There is no event bus or CQRS library, and the catalogue has no
+  aggregates: it is reference data with no rules of its own to protect.
+
+### Identity and access
+
 - **The database guarantees uniqueness**, case-insensitively, so simultaneous registrations cannot
   both succeed.
 - **Passwords** are hashed with Argon2id. A login with an unknown email still verifies a hash, and
   answers exactly like a wrong password.
-- **Strict refresh tokens.** A refresh token works once. Using it again revokes the whole session,
-  including the newest token. Two simultaneous refreshes with the same token therefore sign the client
-  out: clients must not refresh in parallel, and a lost response means logging in again. Refresh tokens
-  last 7 days and a session never outlives 30. Only their SHA-256 is stored.
+- **Strict refresh tokens.** A refresh token works once, and using it again revokes the whole session,
+  including the newest token. The cost: clients must not refresh in parallel, and a lost response means
+  logging in again. Refresh tokens last 7 days, a session never outlives 30, and only their SHA-256 is
+  stored.
 - **Logout does not invalidate access tokens.** They are not looked up in the database, so one stays
   valid until it expires, at most 15 minutes later.
-- **The rate limit lives in memory** (10 requests per minute and IP on register, login and refresh,
-  set with `AUTH_RATE_LIMIT`). It is only correct for a single instance, and behind a reverse proxy it
-  would need the proxy to be trusted to see client addresses.
+- **The rate limit lives in memory.** It is only correct for a single instance, and behind a reverse
+  proxy it would need that proxy to be trusted to see client addresses.
+
+### Champions
+
+- **The catalogue is a local copy.** Requests never wait for Riot, and the API keeps working when Riot
+  is down. The cost is running `sync` after each patch.
+- **A synchronisation is all or nothing.** It downloads and validates everything before opening the
+  transaction, and two at once do not overlap. Champions are never deleted, because they may be
+  someone's favourite; items that disappear are no longer used in builds.
+- **Which items a build can use is a deduction.** Data Dragon mixes in items from other game modes
+  without documenting how to tell them apart. [The rule](src/modules/champions/domain/item.ts) lives in
+  one place.
+- **No index on search or tag.** With fewer than 200 champions, reading the table is cheaper.
+- **Favourites use `PUT` and `DELETE`**, so repeating a request changes nothing.
+
+## Tests
+
+| Kind | What it covers                                                                       |
+| ---- | ------------------------------------------------------------------------------------ |
+| Unit | Handlers only, with in-memory fakes: that is where the decisions are                 |
+| E2E  | HTTP against a real PostgreSQL: SQL, constraints, locks, concurrency and every error |
+
+Value objects, mappers and controllers have no unit tests of their own: they are exercised through the
+handlers and the e2e tests. Tests never call Riot; a local server stands in for Data Dragon.
+
+```sh
+npm test
+npm run test:e2e
+```
+
+`test:e2e` starts a throwaway database in Docker and refuses to empty one whose name does not end in
+`_test`.
 
 ## Development
 
@@ -86,27 +204,32 @@ Requires Node 24 and Docker.
 ```sh
 npm ci
 cp .env.example .env
-docker compose up -d db
+docker compose up -d --wait db
 npm run migration:run
+npm run catalog:sync
 npm run start:dev
 ```
 
-| Command                                                     | Does                                   |
-| ----------------------------------------------------------- | -------------------------------------- |
-| `npm test`                                                  | Unit tests of the handlers, with fakes |
-| `npm run test:e2e`                                          | HTTP tests against a real PostgreSQL   |
-| `npm run lint`, `npm run typecheck`, `npm run format:check` | Static checks                          |
-| `npm run build`                                             | Compile to `dist/`                     |
+`npm run lint`, `npm run typecheck` and `npm run format:check` are the static checks. CI runs them with
+all the tests, the build and the Docker image.
 
-`test:e2e` starts a throwaway database in Docker and refuses to empty one whose name does not end in
-`_test`.
+The environment is validated at startup: a missing or invalid variable stops the process and names it.
+
+| Variable                        | Default                               | Purpose                                                   |
+| ------------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`                  | required                              | PostgreSQL connection                                     |
+| `JWT_SECRET`                    | required                              | At least 32 characters. Change the example value          |
+| `JWT_ISSUER`, `JWT_AUDIENCE`    | `random-legends-api`                  | Checked on every access token                             |
+| `AUTH_RATE_LIMIT`               | `10`                                  | Requests per minute and IP on register, login and refresh |
+| `DATA_DRAGON_URL`               | `https://ddragon.leagueoflegends.com` | Source of the catalogue and its images                    |
+| `PORT`, `LOG_LEVEL`, `NODE_ENV` | `3000`, `info`, `development`         | Server settings                                           |
 
 ## Roadmap
 
-1. Base and identity and access (done).
-2. Champions: catalogue synchronised from Data Dragon, filters, pagination, random pick, favourites.
-3. Community: posts and comments with authorship and permissions.
-4. Players: linked Riot ID, league, recent matches and champion rotation.
+- [x] Base, identity and access
+- [x] Champions: catalogue, random builds and favourites
+- [ ] Community: posts and comments with authorship and permissions
+- [ ] Players: linked Riot ID, league, recent matches and weekly champion rotation
 
 ## Disclaimer
 
