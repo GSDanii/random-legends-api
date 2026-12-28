@@ -10,6 +10,7 @@ export interface Env {
   JWT_ISSUER: string;
   JWT_AUDIENCE: string;
   AUTH_RATE_LIMIT: number;
+  TRUST_PROXY_HOPS: number;
   DATA_DRAGON_URL: string;
   RIOT_API_KEY?: string;
   RIOT_API_URL: string;
@@ -35,6 +36,7 @@ const keys = {
   JWT_ISSUER: Joi.string().default('random-legends-api').optional(),
   JWT_AUDIENCE: Joi.string().default('random-legends-api').optional(),
   AUTH_RATE_LIMIT: Joi.number().integer().min(1).default(10).optional(),
+  TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(5).default(0).optional(),
   DATA_DRAGON_URL: url('http', 'https')
     .custom((value: string, helpers) => {
       const parsed = URL.parse(value);

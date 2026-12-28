@@ -195,8 +195,10 @@ The schema only changes through [migrations](src/database/migrations).
   stored.
 - **Logout does not invalidate access tokens.** They are not looked up in the database, so one stays
   valid until it expires, at most 15 minutes later.
-- **The rate limit lives in memory.** It is only correct for a single instance, and behind a reverse
-  proxy it would need that proxy to be trusted to see client addresses.
+- **The rate limit lives in memory.** It is only correct for a single instance.
+- **Proxies are not trusted by default.** Behind a reverse proxy every client would share one address, and
+  so one rate limit. `TRUST_PROXY_HOPS` says how many proxies to trust. It must match the real number, and
+  the API must only be reachable through them: otherwise clients could choose their own address.
 
 ### Champions
 
@@ -281,6 +283,7 @@ The environment is validated at startup: a missing or invalid variable stops the
 | `JWT_SECRET`                    | required                              | At least 32 characters. Change the example value            |
 | `JWT_ISSUER`, `JWT_AUDIENCE`    | `random-legends-api`                  | Checked on every access token                               |
 | `AUTH_RATE_LIMIT`               | `10`                                  | Requests per minute and IP on register, login and refresh   |
+| `TRUST_PROXY_HOPS`              | `0`                                   | Reverse proxies in front of the API, from 0 to 5            |
 | `DATA_DRAGON_URL`               | `https://ddragon.leagueoflegends.com` | Source of the catalogue and its images                      |
 | `RIOT_API_KEY`                  | none                                  | Optional. Riot account and champion rotation                |
 | `RIOT_API_URL`                  | `https://{host}.api.riotgames.com`    | `{host}` is replaced by a platform or a region              |
