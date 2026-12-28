@@ -4,11 +4,13 @@ import { SearchChampionsController } from '#champion/infrastructure/controller/c
 import { AddFavouriteChampionController } from '#champion/infrastructure/controller/favourite-champion/add-favourite-champion.controller';
 import { RemoveFavouriteChampionController } from '#champion/infrastructure/controller/favourite-champion/remove-favourite-champion.controller';
 import { SearchFavouriteChampionsController } from '#champion/infrastructure/controller/favourite-champion/search-favourite-champions.controller';
+import { GetChampionRotationController } from '#champion/infrastructure/controller/rotation/get-champion-rotation.controller';
 
 export const controllers = [
   SearchChampionsController,
   GetChampionController,
   GetRandomBuildController,
+  GetChampionRotationController,
   SearchFavouriteChampionsController,
   AddFavouriteChampionController,
   RemoveFavouriteChampionController,

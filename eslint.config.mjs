@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 // Contexts with their own folder in src and their own alias.
-const contexts = ['champion', 'user', 'community'];
+const contexts = ['champion', 'user', 'community', 'player'];
 
 // Imports start with ./ only inside a folder, or with an alias, so a rule can read where they lead.
 const noParent = { regex: '(^|/)\\.\\.(/|$)', message: 'Use an alias instead of going up.' };

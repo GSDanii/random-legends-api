@@ -80,6 +80,8 @@ services:
     environment:
       <<: *app-environment
       PORT: 3000
+      # Empty by default: the endpoints that call Riot answer 503.
+      RIOT_API_KEY: ${RIOT_API_KEY:-}
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

@@ -9,6 +9,7 @@ import {
   type SyncReport,
 } from '#champion/application/catalog/sync-catalog/sync-catalog.handler';
 import type { CommandHandler } from '#shared/domain/bus/command.handler';
+import { RiotModule } from '#shared/infrastructure/wrapper/riot.module';
 import { runCommand } from '#/commands/run-command';
 import { loadSyncEnv, type SyncEnv } from '#/config/env';
 import { databaseOptions } from '#/database/database.options';
@@ -25,7 +26,11 @@ class SyncCatalogModule {
           // A command fails at once instead of waiting for the database.
           retryAttempts: 0,
         }),
-        ChampionModule.register(env),
+        {
+          // The synchronisation never calls the Riot API, and without a key nothing can.
+          ...ChampionModule.register(env, RiotModule.register({ RIOT_API_URL: '' })),
+          controllers: [],
+        },
       ],
     };
   }

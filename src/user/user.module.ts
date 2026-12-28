@@ -1,6 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
-import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { controllers } from '#user/controllers';
 import { AccessTokenManager } from '#user/domain/service/access-token-manager.service';
@@ -12,17 +11,12 @@ import { schemas } from '#user/schemas';
 import { services } from '#user/services';
 import type { Env } from '#/config/env';
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-
 @Module({})
 export class UserModule {
   static register(env: Env): DynamicModule {
     return {
       module: UserModule,
-      imports: [
-        TypeOrmModule.forFeature(schemas),
-        ThrottlerModule.forRoot([{ ttl: RATE_LIMIT_WINDOW_MS, limit: env.AUTH_RATE_LIMIT }]),
-      ],
+      imports: [TypeOrmModule.forFeature(schemas)],
       controllers,
       providers: [
         ...repositories,

@@ -10,6 +10,7 @@ module.exports = {
     '^#champion/(.*)$': '<rootDir>/src/champion/$1',
     '^#user/(.*)$': '<rootDir>/src/user/$1',
     '^#community/(.*)$': '<rootDir>/src/community/$1',
+    '^#player/(.*)$': '<rootDir>/src/player/$1',
     '^#test/(.*)$': '<rootDir>/test/$1',
   },
   transform: { '^.+\\.ts$': 'ts-jest' },

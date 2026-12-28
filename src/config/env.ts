@@ -11,6 +11,9 @@ export interface Env {
   JWT_AUDIENCE: string;
   AUTH_RATE_LIMIT: number;
   DATA_DRAGON_URL: string;
+  RIOT_API_KEY?: string;
+  RIOT_API_URL: string;
+  RIOT_RATE_LIMIT: number;
 }
 
 export type SyncEnv = Pick<Env, 'DATABASE_URL' | 'DATA_DRAGON_URL'>;
@@ -42,6 +45,16 @@ const keys = {
     })
     .default('https://ddragon.leagueoflegends.com')
     .optional(),
+  // Without it the app starts and the endpoints that call Riot answer 503.
+  RIOT_API_KEY: Joi.string().trim().empty('').optional(),
+  // `{host}` stands for the platform or region of each request.
+  RIOT_API_URL: Joi.string()
+    .trim()
+    .pattern(/^https?:\/\/\S*\{host\}\S*$/)
+    .default('https://{host}.api.riotgames.com')
+    .optional(),
+  // Requests per minute and IP address on each route that calls Riot.
+  RIOT_RATE_LIMIT: Joi.number().integer().min(1).default(30).optional(),
 };
 
 // The rest of the environment is none of the application's business.

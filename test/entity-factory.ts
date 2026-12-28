@@ -5,6 +5,9 @@ import type { CatalogDescription } from '#champion/domain/repository/catalog.rep
 import { Comment } from '#community/domain/entity/comment.entity';
 import type { PostRecord } from '#community/domain/repository/post.repository';
 import type { Actor } from '#community/domain/value-object/actor.value-object';
+import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
+import { RiotAccount } from '#player/domain/entity/riot-account.entity';
+import { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
 import { Session } from '#user/domain/entity/session.entity';
 import { User } from '#user/domain/entity/user.entity';
 import { Email } from '#user/domain/value-object/email.value-object';
@@ -105,3 +108,30 @@ export const getMinimumItems = (): PublishedItem[] => [
   getAPublishedItem(3006, { gold: 1100, tags: ['Boots'], buildsFrom: [1001] }),
   ...[3031, 3032, 3033, 3034, 3035].map((id) => getAPublishedItem(id)),
 ];
+
+export const getARiotAccount = (): RiotAccount =>
+  RiotAccount.create({
+    userId: 'user-1',
+    puuid: 'puuid-1',
+    gameName: 'Faker',
+    tagLine: 'KR1',
+    platform: RiotPlatform.Euw1,
+    now: new Date('2026-01-01T00:00:00.000Z'),
+  });
+
+export const getAPlayedMatch = (id: string, overrides: Partial<PlayedMatch> = {}): PlayedMatch => ({
+  id,
+  championKey: 103,
+  queueId: 420,
+  position: 'MIDDLE',
+  win: true,
+  remake: false,
+  kills: 1,
+  deaths: 2,
+  assists: 3,
+  minions: 150,
+  itemIds: [1001],
+  durationSeconds: 1800,
+  startedAt: new Date('2026-01-01T00:00:00.000Z'),
+  ...overrides,
+});

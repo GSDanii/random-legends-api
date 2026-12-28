@@ -14,6 +14,7 @@ import { ConflictException } from '#shared/domain/exception/conflict.exception';
 import { ForbiddenException } from '#shared/domain/exception/forbidden.exception';
 import { InvalidRequestException } from '#shared/domain/exception/invalid-request.exception';
 import { NotFoundException } from '#shared/domain/exception/not-found.exception';
+import { RiotUnavailableException } from '#shared/domain/exception/riot/riot-unavailable.exception';
 import { ServiceUnavailableException } from '#shared/domain/exception/service-unavailable.exception';
 import { UnauthorizedException } from '#shared/domain/exception/unauthorized.exception';
 import { UnauthenticatedException } from '#shared/domain/exception/user/unauthenticated.exception';
@@ -63,12 +64,11 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const body = this.toProblem(exception);
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(body.status)
-      .type(PROBLEM_CONTENT_TYPE)
-      .json(body);
+    const response = host.switchToHttp().getResponse<Response>();
+    if (exception instanceof RiotUnavailableException && exception.retryAfterSeconds) {
+      response.setHeader('Retry-After', exception.retryAfterSeconds);
+    }
+    response.status(body.status).type(PROBLEM_CONTENT_TYPE).json(body);
   }
 
   // Apart from our own errors, exception messages are not forwarded: they can echo parts of the request.

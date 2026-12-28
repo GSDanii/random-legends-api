@@ -8,8 +8,9 @@ import {
   type CatalogDescription,
   CatalogRepository,
 } from '#champion/domain/repository/catalog.repository';
+import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 import type { DataDragonUrls } from '#champion/infrastructure/service/data-dragon-urls.service';
-import { type SummaryRow, toSummary } from './champion-summary.mapper';
+import { type SummaryRow, toSummary, type VersionedSummaryRow } from './champion-summary.mapper';
 
 interface PoolRow {
   version: string;
@@ -67,6 +68,19 @@ export class CatalogPostgresRepository extends CatalogRepository {
       boots: itemsOf(ItemKind.Boots),
       legendaries: itemsOf(ItemKind.Legendary),
     };
+  }
+
+  async describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
+    const rows = await this.dataSource.manager.query<(VersionedSummaryRow & { key: number })[]>(
+      `SELECT c.riot_key AS key, c.id, c.name, c.title, c.tags, s.version
+       FROM champions c CROSS JOIN catalog_sync s
+       WHERE c.riot_key = ANY ($1::int[])
+       ORDER BY c.name, c.id`,
+      [keys],
+    );
+    return new Map(
+      rows.map(({ key, version, ...row }) => [key, toSummary(row, version, this.urls)]),
+    );
   }
 
   async describe(

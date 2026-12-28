@@ -7,6 +7,6 @@ import { databaseOptions } from './database.options';
 export default new DataSource({
   ...databaseOptions(loadDatabaseUrl()),
   entities: [
-    join(__dirname, '../{champion,user,community}/infrastructure/config/schema/*.schema.js'),
+    join(__dirname, '../{champion,user,community,player}/infrastructure/config/schema/*.schema.js'),
   ],
 });
