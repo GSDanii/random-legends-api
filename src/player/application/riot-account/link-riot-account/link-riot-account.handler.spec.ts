@@ -15,7 +15,7 @@ describe('LinkRiotAccountHandler', () => {
 
   beforeEach(() => {
     players = new RiotPlayerMockRepository();
-    players.findAccount.mockResolvedValue({
+    players.getAccountByRiotId.mockResolvedValue({
       puuid: 'puuid-1',
       gameName: 'Hide on bush',
       tagLine: 'KR1',
@@ -44,7 +44,7 @@ describe('LinkRiotAccountHandler', () => {
   });
 
   it('keeps what was sent when Riot leaves the names out', async () => {
-    players.findAccount.mockResolvedValue({ puuid: 'puuid-1' });
+    players.getAccountByRiotId.mockResolvedValue({ puuid: 'puuid-1' });
 
     await link(' hide on bush ');
 
@@ -80,11 +80,11 @@ describe('LinkRiotAccountHandler', () => {
     ['Ahri', '../'],
   ])('rejects %s#%s without asking Riot', async (gameName, tagLine) => {
     await expect(link(gameName, tagLine)).rejects.toThrow(InvalidRiotIdException);
-    expect(players.findAccount).not.toHaveBeenCalled();
+    expect(players.getAccountByRiotId).not.toHaveBeenCalled();
   });
 
   it('finds no player without an account', async () => {
-    players.findAccount.mockResolvedValue(null);
+    players.getAccountByRiotId.mockResolvedValue(null);
 
     await expect(link()).rejects.toThrow(PlayerNotFoundException);
     expect(players.existsOnPlatform).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
 import { PostViewBuilder } from '#community/application/post/post-view-builder.service';
-import { getACatalogDescription, getAPost } from '#test/entity-factory';
+import { getCatalogEntries, getAPost } from '#test/entity-factory';
 import { CatalogMockRepository } from '#test/mocks/champion/catalog.mock-repository';
 import { PostMockRepository } from '#test/mocks/community/post.mock-repository';
 import { UserMockRepository } from '#test/mocks/user/user.mock-repository';
@@ -30,7 +30,7 @@ describe('SearchPostsHandler', () => {
     users = new UserMockRepository();
     users.getUsernames.mockResolvedValue(new Map([['author-id', 'alice']]));
     catalog = new CatalogMockRepository();
-    catalog.describe.mockResolvedValue(getACatalogDescription(['Ahri'], [1]));
+    catalog.getChampionsAndItems.mockResolvedValue(getCatalogEntries(['Ahri'], [1]));
     handler = new SearchPostsHandler(
       posts,
       new PostViewBuilder(new UserGetter(users), new CatalogGetter(catalog)),
@@ -62,7 +62,7 @@ describe('SearchPostsHandler', () => {
 
     expect(users.getUsernames).toHaveBeenCalledTimes(1);
     expect(users.getUsernames).toHaveBeenCalledWith(['author-id']);
-    expect(catalog.describe).toHaveBeenCalledTimes(1);
-    expect(catalog.describe).toHaveBeenCalledWith(['Ahri'], [1]);
+    expect(catalog.getChampionsAndItems).toHaveBeenCalledTimes(1);
+    expect(catalog.getChampionsAndItems).toHaveBeenCalledWith(['Ahri'], [1]);
   });
 });

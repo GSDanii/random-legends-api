@@ -5,7 +5,7 @@ import { InvalidPostBodyException } from '#shared/domain/exception/community/inv
 import { InvalidPostTitleException } from '#shared/domain/exception/community/invalid-post-title.exception';
 import { UnknownChampionException } from '#shared/domain/exception/community/unknown-champion.exception';
 import { UnknownItemException } from '#shared/domain/exception/community/unknown-item.exception';
-import { getACatalogDescription } from '#test/entity-factory';
+import { getCatalogEntries } from '#test/entity-factory';
 import { CatalogMockRepository } from '#test/mocks/champion/catalog.mock-repository';
 import { CreatePostMockTransactionalService } from '#test/mocks/community/create-post.mock-transactional-service';
 import { CreatePostCommand } from './create-post.command';
@@ -29,7 +29,7 @@ describe('CreatePostHandler', () => {
 
   beforeEach(() => {
     const catalog = new CatalogMockRepository();
-    catalog.describe.mockResolvedValue(getACatalogDescription(['Ahri'], [1, 2, 3]));
+    catalog.getChampionsAndItems.mockResolvedValue(getCatalogEntries(['Ahri'], [1, 2, 3]));
     createPost = new CreatePostMockTransactionalService();
     handler = new CreatePostHandler(new PostBuildChecker(new CatalogGetter(catalog)), createPost);
   });

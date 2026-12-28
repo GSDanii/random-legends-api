@@ -6,7 +6,7 @@ import { ItemKind } from '#champion/domain/enum/item-kind.enum';
 import type {
   BuildItem,
   BuildPool,
-  CatalogDescription,
+  CatalogEntries,
   CatalogRepository,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
@@ -24,7 +24,7 @@ interface PoolRow {
   items: (Omit<BuildItem, 'imageUrl'> & { kind: ItemKind })[];
 }
 
-interface DescriptionRow {
+interface CatalogEntriesRow {
   version: string;
   champions: { id: string; name: string }[];
   items: { id: number; name: string }[];
@@ -79,7 +79,7 @@ export class CatalogPostgresRepository implements CatalogRepository {
     };
   }
 
-  async describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
+  async getChampionsByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
     const rows = await this.dataSource
       .getRepository(Champion)
       .createQueryBuilder('champion')
@@ -94,12 +94,12 @@ export class CatalogPostgresRepository implements CatalogRepository {
     );
   }
 
-  async describe(
+  async getChampionsAndItems(
     championIds: readonly string[],
     itemIds: readonly number[],
-  ): Promise<CatalogDescription> {
+  ): Promise<CatalogEntries> {
     // A single statement sees a single snapshot, so a synchronisation cannot mix two versions.
-    const [row] = await this.dataSource.manager.query<DescriptionRow[]>(
+    const [row] = await this.dataSource.manager.query<CatalogEntriesRow[]>(
       `SELECT version,
          (SELECT coalesce(json_agg(c), '[]') FROM (
             SELECT id, name FROM champions WHERE id = ANY ($1::text[])

@@ -40,9 +40,9 @@ describe('SearchMatchesHandler', () => {
       Promise.resolve(getAPlayedMatch(id)),
     );
     matches = new PlayerMatchMockRepository();
-    matches.findByIds.mockResolvedValue([]);
+    matches.getByIds.mockResolvedValue([]);
     catalog = new CatalogMockRepository();
-    catalog.describeByKeys.mockResolvedValue(new Map([[103, ahri]]));
+    catalog.getChampionsByKeys.mockResolvedValue(new Map([[103, ahri]]));
     handler = new SearchMatchesHandler(
       new RiotAccountGetter(accounts),
       players,
@@ -65,12 +65,12 @@ describe('SearchMatchesHandler', () => {
 
   it('downloads and saves only the missing ones, in the order of Riot', async () => {
     riotHas('new', 'saved');
-    matches.findByIds.mockResolvedValue([PlayerMatch.create(account, getAPlayedMatch('saved'))]);
+    matches.getByIds.mockResolvedValue([PlayerMatch.create(account, getAPlayedMatch('saved'))]);
 
     const found = await search();
 
     expect(found.map(({ id }) => id)).toEqual(['new', 'saved']);
-    expect(matches.findByIds).toHaveBeenCalledWith(account, ['new', 'saved']);
+    expect(matches.getByIds).toHaveBeenCalledWith(account, ['new', 'saved']);
     expect(players.getMatch.mock.calls).toEqual([[account, 'new']]);
     expect(matches.save.mock.calls).toEqual([
       [
@@ -91,7 +91,7 @@ describe('SearchMatchesHandler', () => {
 
     const found = await search();
 
-    expect(catalog.describeByKeys.mock.calls).toEqual([[[103, 999]]]);
+    expect(catalog.getChampionsByKeys.mock.calls).toEqual([[[103, 999]]]);
     expect(found[0]).toEqual({
       id: 'known',
       champion: {

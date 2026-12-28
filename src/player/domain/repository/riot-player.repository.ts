@@ -28,7 +28,7 @@ export interface MatchIdCriteria {
 }
 
 export abstract class RiotPlayerRepository {
-  abstract findAccount(
+  abstract getAccountByRiotId(
     riotId: RiotId,
     platform: RiotPlayer['platform'],
   ): Promise<FoundRiotAccount | null>;

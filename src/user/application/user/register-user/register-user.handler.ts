@@ -30,6 +30,6 @@ export class RegisterUserHandler implements CommandHandler<RegisterUserCommand, 
       now: new Date(),
     });
     await this.users.save(user);
-    return user.profile();
+    return user.toProfile();
   }
 }

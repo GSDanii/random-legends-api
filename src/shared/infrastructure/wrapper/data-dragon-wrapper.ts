@@ -30,22 +30,25 @@ export class DataDragonWrapper {
       );
       body = response.data;
     } catch (error) {
-      throw this.failure(url, describe(isAxiosError(error) ? error : undefined));
+      throw this.toUnavailableException(
+        url,
+        failureReason(isAxiosError(error) ? error : undefined),
+      );
     }
 
     const parsed = schema.validate(body);
     if (!parsed.error) return parsed.value;
     const field = parsed.error.details[0]?.path.join('.');
-    throw this.failure(url, `has an unexpected format at "${field}"`);
+    throw this.toUnavailableException(url, `has an unexpected format at "${field}"`);
   }
 
-  private failure(url: string, reason: string): DataDragonUnavailableException {
+  private toUnavailableException(url: string, reason: string): DataDragonUnavailableException {
     this.logger.error(`${url} ${reason}`);
     return new DataDragonUnavailableException(`${url} ${reason}`);
   }
 }
 
-function describe(error: AxiosError | undefined): string {
+function failureReason(error: AxiosError | undefined): string {
   if (!error) return 'could not be read (unknown error)';
   if (isCancel(error)) return 'could not be read in time';
   const status = error.response?.status;

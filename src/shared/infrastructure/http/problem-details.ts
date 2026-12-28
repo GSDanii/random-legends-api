@@ -13,7 +13,7 @@ export interface ProblemDetails {
   errors?: { path: string; message: string }[];
 }
 
-export function problem(
+export function createProblemDetails(
   status: number,
   code: string,
   detail: string,

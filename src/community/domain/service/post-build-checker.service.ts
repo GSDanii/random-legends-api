@@ -6,9 +6,12 @@ import { UnknownItemException } from '#shared/domain/exception/community/unknown
 export class PostBuildChecker {
   constructor(private readonly catalog: CatalogGetter) {}
 
-  async check(build: PostBuild | null): Promise<void> {
+  async assertInCatalog(build: PostBuild | null): Promise<void> {
     if (!build) return;
-    const { champions, items } = await this.catalog.describe([build.championId], build.itemIds);
+    const { champions, items } = await this.catalog.getChampionsAndItems(
+      [build.championId],
+      build.itemIds,
+    );
     if (!champions.has(build.championId)) throw new UnknownChampionException();
     if (!build.itemIds.every((id) => items.has(id))) throw new UnknownItemException();
   }

@@ -9,10 +9,10 @@ import type { GetPostQuery } from './get-post.query';
 export class GetPostHandler implements QueryHandler<GetPostQuery, PostView> {
   constructor(
     private readonly posts: PostGetter,
-    private readonly views: PostViewBuilder,
+    private readonly viewBuilder: PostViewBuilder,
   ) {}
 
   async handle({ id }: GetPostQuery): Promise<PostView> {
-    return await this.views.buildOne(await this.posts.get(id));
+    return await this.viewBuilder.buildView(await this.posts.get(id));
   }
 }

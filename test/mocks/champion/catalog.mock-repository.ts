@@ -3,6 +3,6 @@ import type { CatalogRepository } from '#champion/domain/repository/catalog.repo
 export class CatalogMockRepository implements CatalogRepository {
   getVersion = jest.fn();
   getBuildPool = jest.fn();
-  describe = jest.fn();
-  describeByKeys = jest.fn();
+  getChampionsAndItems = jest.fn();
+  getChampionsByKeys = jest.fn();
 }

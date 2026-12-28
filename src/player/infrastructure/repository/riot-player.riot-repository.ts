@@ -34,7 +34,7 @@ export class RiotPlayerRiotRepository implements RiotPlayerRepository {
 
   constructor(private readonly riot: RiotWrapper) {}
 
-  async findAccount(
+  async getAccountByRiotId(
     { gameName, tagLine }: RiotId,
     platform: RiotPlayer['platform'],
   ): Promise<FoundRiotAccount | null> {
@@ -64,7 +64,7 @@ export class RiotPlayerRiotRepository implements RiotPlayerRepository {
   }
 
   async getLeague({ puuid, platform }: RiotPlayer): Promise<LeagueEntry[]> {
-    return await this.leagues.get(`${platform}:${puuid}`, async () => {
+    return await this.leagues.getOrLoad(`${platform}:${puuid}`, async () => {
       const entries = await this.riot.get(
         {
           host: platform,

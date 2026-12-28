@@ -32,7 +32,7 @@ describe('GetChampionRotationHandler', () => {
   });
 
   it('returns the champions of each list as the catalog knows them', async () => {
-    catalog.describeByKeys.mockImplementation((keys: number[]) =>
+    catalog.getChampionsByKeys.mockImplementation((keys: number[]) =>
       Promise.resolve(new Map(keys.map((key) => [key, key === 1 ? annie : sona]))),
     );
 
@@ -43,7 +43,7 @@ describe('GetChampionRotationHandler', () => {
   });
 
   it('is not ready when the catalog knows none of them', async () => {
-    catalog.describeByKeys.mockResolvedValue(new Map());
+    catalog.getChampionsByKeys.mockResolvedValue(new Map());
 
     await expect(handler.handle()).rejects.toMatchObject({ code: 'catalog_not_ready' });
   });

@@ -2,7 +2,7 @@ import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
 import { PostViewBuilder } from '#community/application/post/post-view-builder.service';
 import { PostGetter } from '#community/domain/service/post-getter.service';
 import { PostNotFoundException } from '#shared/domain/exception/community/post-not-found.exception';
-import { getACatalogDescription, getAPost, POST_ID } from '#test/entity-factory';
+import { getCatalogEntries, getAPost, POST_ID } from '#test/entity-factory';
 import { CatalogMockRepository } from '#test/mocks/champion/catalog.mock-repository';
 import { PostMockRepository } from '#test/mocks/community/post.mock-repository';
 import { UserMockRepository } from '#test/mocks/user/user.mock-repository';
@@ -21,7 +21,7 @@ describe('GetPostHandler', () => {
     users = new UserMockRepository();
     users.getUsernames.mockResolvedValue(new Map([['author-id', 'alice']]));
     const catalog = new CatalogMockRepository();
-    catalog.describe.mockResolvedValue(getACatalogDescription(['Ahri'], [1, 2]));
+    catalog.getChampionsAndItems.mockResolvedValue(getCatalogEntries(['Ahri'], [1, 2]));
     handler = new GetPostHandler(
       new PostGetter(posts),
       new PostViewBuilder(new UserGetter(users), new CatalogGetter(catalog)),

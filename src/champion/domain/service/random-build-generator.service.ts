@@ -25,7 +25,7 @@ export class RandomBuildGenerator {
     const remaining = [...candidates];
     const picked: T[] = [];
     while (picked.length < count && remaining.length > 0) {
-      picked.push(...remaining.splice(this.random.below(remaining.length), 1));
+      picked.push(...remaining.splice(this.random.integerBelow(remaining.length), 1));
     }
     return picked;
   }

@@ -13,7 +13,7 @@ export class CreatePostHandler implements CommandHandler<CreatePostCommand, { id
 
   async handle(command: CreatePostCommand): Promise<{ id: string }> {
     const content = PostContent.create(command.content);
-    await this.buildChecker.check(content.build);
+    await this.buildChecker.assertInCatalog(content.build);
     const post = Post.create({
       authorId: command.authorId,
       content,

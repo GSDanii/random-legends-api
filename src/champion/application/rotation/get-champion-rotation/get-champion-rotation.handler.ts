@@ -22,8 +22,8 @@ export class GetChampionRotationHandler implements QueryHandler<
   async handle(): Promise<ChampionRotationView> {
     const rotation = await this.rotations.getCurrent();
     const [champions, newPlayerChampions] = await Promise.all([
-      this.catalog.describeByKeys(rotation.championKeys),
-      this.catalog.describeByKeys(rotation.newPlayerChampionKeys),
+      this.catalog.getChampionsByKeys(rotation.championKeys),
+      this.catalog.getChampionsByKeys(rotation.newPlayerChampionKeys),
     ]);
     if (champions.size === 0 && newPlayerChampions.size === 0) throw new CatalogNotReadyException();
 

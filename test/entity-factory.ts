@@ -1,7 +1,7 @@
 import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
 import type { PublishedItem } from '#champion/domain/entity/item.entity';
-import type { CatalogDescription } from '#champion/domain/repository/catalog.repository';
+import type { CatalogEntries } from '#champion/domain/repository/catalog.repository';
 import { Comment } from '#community/domain/entity/comment.entity';
 import type { PostRecord } from '#community/domain/repository/post.repository';
 import type { Actor } from '#community/domain/value-object/actor.value-object';
@@ -72,10 +72,7 @@ export function getAComment(id = COMMENT_ID): Comment {
   return Object.assign(comment, { id });
 }
 
-export function getACatalogDescription(
-  championIds: string[],
-  itemIds: number[],
-): CatalogDescription {
+export function getCatalogEntries(championIds: string[], itemIds: number[]): CatalogEntries {
   const entry = <T extends string | number>(id: T) =>
     [
       id,

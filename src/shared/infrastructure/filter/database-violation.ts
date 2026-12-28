@@ -20,7 +20,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 const isQueryFailure = (error: Error): error is QueryFailedError<PostgresError> =>
   error instanceof QueryFailedError;
 
-export function databaseViolation(error: Error): 'conflict' | 'user-gone' | null {
+export function classifyDatabaseViolation(error: Error): 'conflict' | 'user-gone' | null {
   if (!isQueryFailure(error)) return null;
   const { code, constraint } = error.driverError;
   if (code !== UNIQUE_VIOLATION && code !== FOREIGN_KEY_VIOLATION) return null;

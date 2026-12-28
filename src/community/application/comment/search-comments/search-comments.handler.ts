@@ -1,7 +1,7 @@
 import type { CommentRepository } from '#community/domain/repository/comment.repository';
 import type { PostRepository } from '#community/domain/repository/post.repository';
 import type { QueryHandler } from '#shared/domain/bus/query.handler';
-import { type CursorPage, cursorPage } from '#shared/domain/criteria/cursor-page';
+import { type CursorPage, toCursorPage } from '#shared/domain/criteria/cursor-page';
 import { PostNotFoundException } from '#shared/domain/exception/community/post-not-found.exception';
 import { getOrFail } from '#shared/domain/lib/get-or-fail';
 import { isUuid } from '#shared/domain/lib/is-uuid';
@@ -33,7 +33,7 @@ export class SearchCommentsHandler implements QueryHandler<
     ]);
     if (!exists) throw new PostNotFoundException();
 
-    const { items, next } = cursorPage(rows, limit);
+    const { items, next } = toCursorPage(rows, limit);
     const usernames = await this.users.getUsernames([
       ...new Set(items.map(({ authorId }) => authorId)),
     ]);

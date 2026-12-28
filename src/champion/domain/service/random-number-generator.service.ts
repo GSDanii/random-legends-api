@@ -1,3 +1,3 @@
 export abstract class RandomNumberGenerator {
-  abstract below(max: number): number;
+  abstract integerBelow(max: number): number;
 }

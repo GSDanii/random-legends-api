@@ -21,7 +21,7 @@ export class UpdatePostHandler implements CommandHandler<UpdatePostCommand> {
 
     const post = Post.rehydrate(await this.posts.get(id));
     post.edit(actor, next, new Date());
-    await this.buildChecker.check(next.build);
+    await this.buildChecker.assertInCatalog(next.build);
     if (!(await this.updatePost.execute(post))) throw new PostNotFoundException();
   }
 }

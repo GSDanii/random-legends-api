@@ -20,7 +20,7 @@ export interface CatalogEntry<TId> {
   readonly imageUrl: string;
 }
 
-export interface CatalogDescription {
+export interface CatalogEntries {
   readonly champions: ReadonlyMap<string, CatalogEntry<string>>;
   readonly items: ReadonlyMap<number, CatalogEntry<number>>;
 }
@@ -28,9 +28,11 @@ export interface CatalogDescription {
 export abstract class CatalogRepository {
   abstract getVersion(): Promise<string | null>;
   abstract getBuildPool(tag?: ChampionTag): Promise<BuildPool>;
-  abstract describeByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>>;
-  abstract describe(
+  abstract getChampionsByKeys(
+    keys: readonly number[],
+  ): Promise<ReadonlyMap<number, ChampionSummary>>;
+  abstract getChampionsAndItems(
     championIds: readonly string[],
     itemIds: readonly number[],
-  ): Promise<CatalogDescription>;
+  ): Promise<CatalogEntries>;
 }

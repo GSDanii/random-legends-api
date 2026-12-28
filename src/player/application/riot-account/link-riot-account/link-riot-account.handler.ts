@@ -14,16 +14,17 @@ export class LinkRiotAccountHandler implements CommandHandler<LinkRiotAccountCom
 
   async handle({ userId, gameName, tagLine, platform }: LinkRiotAccountCommand): Promise<void> {
     const riotId = RiotId.create(gameName, tagLine);
-    const found = await this.players.findAccount(riotId, platform);
-    const exists = found && (await this.players.existsOnPlatform({ puuid: found.puuid, platform }));
-    if (!found || !exists) throw new PlayerNotFoundException();
+    const riotAccount = await this.players.getAccountByRiotId(riotId, platform);
+    const isOnPlatform =
+      riotAccount && (await this.players.existsOnPlatform({ puuid: riotAccount.puuid, platform }));
+    if (!riotAccount || !isOnPlatform) throw new PlayerNotFoundException();
 
     await this.linkAccount.execute(
       RiotAccount.create({
         userId,
-        puuid: found.puuid,
-        gameName: found.gameName || riotId.gameName,
-        tagLine: found.tagLine || riotId.tagLine,
+        puuid: riotAccount.puuid,
+        gameName: riotAccount.gameName || riotId.gameName,
+        tagLine: riotAccount.tagLine || riotId.tagLine,
         platform,
         now: new Date(),
       }),

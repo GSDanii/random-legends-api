@@ -20,10 +20,10 @@ import { UnauthorizedException } from '#shared/domain/exception/unauthorized.exc
 import { UnauthenticatedException } from '#shared/domain/exception/user/unauthenticated.exception';
 import {
   PROBLEM_CONTENT_TYPE,
-  problem,
+  createProblemDetails,
   type ProblemDetails,
 } from '#shared/infrastructure/http/problem-details';
-import { databaseViolation } from './database-violation';
+import { classifyDatabaseViolation } from './database-violation';
 
 function statusOf(exception: ApplicationException): HttpStatus {
   if (exception instanceof BadRequestException) return HttpStatus.BAD_REQUEST;
@@ -36,7 +36,7 @@ function statusOf(exception: ApplicationException): HttpStatus {
 }
 
 const fromException = (exception: ApplicationException): ProblemDetails =>
-  problem(
+  createProblemDetails(
     statusOf(exception),
     exception.code,
     exception.message,
@@ -54,7 +54,7 @@ const codeFor = (status: number): string =>
   (STATUS_CODES[status] ?? 'Error').toLowerCase().replaceAll(/[^a-z]+/g, '_');
 
 const fromStatus = (status: number): ProblemDetails =>
-  problem(status, codeFor(status), STATUS_CODES[status] ?? 'Error');
+  createProblemDetails(status, codeFor(status), STATUS_CODES[status] ?? 'Error');
 
 @Catch()
 export class ApplicationExceptionFilter implements ExceptionFilter<Error> {
@@ -77,10 +77,14 @@ export class ApplicationExceptionFilter implements ExceptionFilter<Error> {
     const clientStatus = clientStatusOf(exception);
     if (clientStatus !== null) return fromStatus(clientStatus);
 
-    const violation = databaseViolation(exception);
+    const violation = classifyDatabaseViolation(exception);
     if (violation === 'user-gone') return fromException(new UnauthenticatedException());
     if (violation === 'conflict') {
-      return problem(HttpStatus.CONFLICT, 'conflict', 'The request conflicts with another one');
+      return createProblemDetails(
+        HttpStatus.CONFLICT,
+        'conflict',
+        'The request conflicts with another one',
+      );
     }
 
     this.logger.error({ err: exception }, 'Unhandled error');

@@ -1,6 +1,6 @@
 import type { PlayerMatchRepository } from '#player/domain/repository/player-match.repository';
 
 export class PlayerMatchMockRepository implements PlayerMatchRepository {
-  findByIds = jest.fn();
+  getByIds = jest.fn();
   save = jest.fn();
 }

@@ -10,6 +10,6 @@ export class GetCurrentUserHandler implements QueryHandler<GetCurrentUserQuery, 
   async handle({ userId }: GetCurrentUserQuery): Promise<UserProfile> {
     const user = await this.users.get(userId);
     if (!user) throw new UnauthenticatedException();
-    return user.profile();
+    return user.toProfile();
   }
 }

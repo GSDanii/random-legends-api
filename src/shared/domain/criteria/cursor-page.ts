@@ -8,7 +8,7 @@ export interface CursorPage<T> {
   readonly next: PageCursor | null;
 }
 
-export function cursorPage<T extends PageCursor>(rows: T[], limit: number): CursorPage<T> {
+export function toCursorPage<T extends PageCursor>(rows: T[], limit: number): CursorPage<T> {
   const items = rows.slice(0, limit);
   const last = rows.length > limit ? items.at(-1) : undefined;
   return {

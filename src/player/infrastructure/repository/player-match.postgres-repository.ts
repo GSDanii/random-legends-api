@@ -6,7 +6,7 @@ import type { PlayerMatchRepository } from '#player/domain/repository/player-mat
 export class PlayerMatchPostgresRepository implements PlayerMatchRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async findByIds({ userId, puuid }: RiotAccount, ids: readonly string[]): Promise<PlayerMatch[]> {
+  async getByIds({ userId, puuid }: RiotAccount, ids: readonly string[]): Promise<PlayerMatch[]> {
     return await this.dataSource
       .getRepository(PlayerMatch)
       .findBy({ userId, puuid, id: In([...ids]) });

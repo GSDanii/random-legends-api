@@ -3,7 +3,7 @@ import { InvalidPostBodyException } from '#shared/domain/exception/community/inv
 import { InvalidPostTitleException } from '#shared/domain/exception/community/invalid-post-title.exception';
 import { UnknownChampionException } from '#shared/domain/exception/community/unknown-champion.exception';
 import { UnknownItemException } from '#shared/domain/exception/community/unknown-item.exception';
-import { boundedText } from '#shared/domain/lib/bounded-text';
+import { parseBoundedText } from '#shared/domain/lib/parse-bounded-text';
 
 const MAX_ITEMS = 6;
 
@@ -18,9 +18,9 @@ export interface PostContentInput {
   readonly build?: PostBuild | null | undefined;
 }
 
-export const isChampionKey = (value: string): boolean => /^[A-Za-z0-9]+$/.test(value);
+export const isChampionId = (value: string): boolean => /^[A-Za-z0-9]+$/.test(value);
 
-const isItemKey = (value: number): boolean =>
+const isItemId = (value: number): boolean =>
   Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 
 export class PostContent {
@@ -31,9 +31,9 @@ export class PostContent {
   ) {}
 
   static create(input: PostContentInput): PostContent {
-    const title = boundedText(input.title, 3, 120);
+    const title = parseBoundedText(input.title, 3, 120);
     if (title === undefined) throw new InvalidPostTitleException();
-    const body = boundedText(input.body, 1, 3000);
+    const body = parseBoundedText(input.body, 1, 3000);
     if (body === undefined) throw new InvalidPostBodyException();
 
     const { build } = input;
@@ -42,8 +42,8 @@ export class PostContent {
     const distinct = new Set(itemIds).size === itemIds.length;
     if (itemIds.length < 1 || itemIds.length > MAX_ITEMS || !distinct)
       throw new InvalidBuildException();
-    if (!isChampionKey(championId)) throw new UnknownChampionException();
-    if (!itemIds.every(isItemKey)) throw new UnknownItemException();
+    if (!isChampionId(championId)) throw new UnknownChampionException();
+    if (!itemIds.every(isItemId)) throw new UnknownItemException();
     return new PostContent(title, body, { championId, itemIds: [...itemIds] });
   }
 }

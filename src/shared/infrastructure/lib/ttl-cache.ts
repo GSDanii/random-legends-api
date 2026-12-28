@@ -6,7 +6,7 @@ export class TtlCache<T> {
     private readonly maxSize: number,
   ) {}
 
-  async get(key: string, load: () => Promise<T>): Promise<T> {
+  async getOrLoad(key: string, load: () => Promise<T>): Promise<T> {
     const cached = this.entries.get(key);
     if (cached && Date.now() < cached.expiresAt) return await cached.value;
 

@@ -37,7 +37,7 @@ export class RiotWrapper {
     const parsed = schema.validate(response.body);
     if (!parsed.error) return parsed.value;
     const field = parsed.error.details[0]?.path.join('.');
-    throw this.failure(request.route, `has an unexpected format at "${field}"`);
+    throw this.toUnavailableException(request.route, `has an unexpected format at "${field}"`);
   }
 
   private async send(request: RiotRequest, retries: number): Promise<{ body: Json } | null> {
@@ -70,12 +70,12 @@ export class RiotWrapper {
         throw this.pause(request, Number(response.headers['retry-after']));
       }
       if (response?.status === 401 || response?.status === 403) {
-        throw this.failure(route, 'was not answered: the API key was rejected');
+        throw this.toUnavailableException(route, 'was not answered: the API key was rejected');
       }
       if (retries > 0 && (!response || response.status >= 500)) {
         return await this.send(request, retries - 1);
       }
-      throw this.failure(route, describe(failure));
+      throw this.toUnavailableException(route, failureReason(failure));
     }
   }
 
@@ -93,14 +93,14 @@ export class RiotWrapper {
     return new RiotUnavailableException(seconds);
   }
 
-  private failure(route: string, reason: string): RiotUnavailableException {
+  private toUnavailableException(route: string, reason: string): RiotUnavailableException {
     this.logger.error(`${route} ${reason}`);
     return new RiotUnavailableException();
   }
 }
 
 // The messages of axios are left out: they can carry the URL.
-function describe(error: AxiosError | undefined): string {
+function failureReason(error: AxiosError | undefined): string {
   if (!error) return 'could not be read (unknown error)';
   if (isCancel(error)) return 'could not be read in time';
   const status = error.response?.status;

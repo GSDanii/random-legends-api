@@ -37,7 +37,7 @@ describe('GetRandomBuildHandler', () => {
     catalog = new CatalogMockRepository();
     catalog.getBuildPool.mockResolvedValue(fullPool);
     random = new RandomNumberGeneratorMockService();
-    random.below.mockReturnValue(0);
+    random.integerBelow.mockReturnValue(0);
     handler = new GetRandomBuildHandler(catalog, new RandomBuildGenerator(random));
   });
 
@@ -47,7 +47,7 @@ describe('GetRandomBuildHandler', () => {
   ])(
     'builds from what the random source picks, taking the %s candidate without repeats',
     async (_case, below, champion, boots, items) => {
-      random.below.mockImplementation(below);
+      random.integerBelow.mockImplementation(below);
 
       const result = await handler.handle(new GetRandomBuildQuery());
 

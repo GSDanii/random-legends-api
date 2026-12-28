@@ -29,21 +29,21 @@ export class PostViewBuilder {
     private readonly catalog: CatalogGetter,
   ) {}
 
-  async build(records: readonly PostRecord[]): Promise<PostView[]> {
-    const toView = await this.viewsOf(records);
+  async buildViews(records: readonly PostRecord[]): Promise<PostView[]> {
+    const toView = await this.loadViewMapper(records);
     return records.map(toView);
   }
 
-  async buildOne(record: PostRecord): Promise<PostView> {
-    const toView = await this.viewsOf([record]);
+  async buildView(record: PostRecord): Promise<PostView> {
+    const toView = await this.loadViewMapper([record]);
     return toView(record);
   }
 
-  private async viewsOf(records: readonly PostRecord[]) {
+  private async loadViewMapper(records: readonly PostRecord[]) {
     const builds = records.flatMap(({ build }) => (build ? [build] : []));
-    const [usernames, described] = await Promise.all([
+    const [usernames, entries] = await Promise.all([
       this.users.getUsernames([...new Set(records.map(({ authorId }) => authorId))]),
-      this.catalog.describe(
+      this.catalog.getChampionsAndItems(
         [...new Set(builds.map(({ championId }) => championId))],
         [...new Set(builds.flatMap(({ itemIds }) => itemIds))],
       ),
@@ -58,8 +58,8 @@ export class PostViewBuilder {
       title,
       body,
       build: build && {
-        champion: getOrFail(described.champions, build.championId),
-        items: build.itemIds.map((itemId) => getOrFail(described.items, itemId)),
+        champion: getOrFail(entries.champions, build.championId),
+        items: build.itemIds.map((itemId) => getOrFail(entries.items, itemId)),
       },
       commentCount: rest.commentCount,
       createdAt: rest.createdAt,

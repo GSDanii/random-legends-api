@@ -10,7 +10,7 @@ import { UnknownItemException } from '#shared/domain/exception/community/unknown
 import {
   admin,
   author,
-  getACatalogDescription,
+  getCatalogEntries,
   getAPost,
   POST_ID,
   stranger,
@@ -45,7 +45,7 @@ describe('UpdatePostHandler', () => {
     posts = new PostMockRepository();
     posts.get.mockResolvedValue(original);
     const catalog = new CatalogMockRepository();
-    catalog.describe.mockResolvedValue(getACatalogDescription(['Ahri'], [1]));
+    catalog.getChampionsAndItems.mockResolvedValue(getCatalogEntries(['Ahri'], [1]));
     updatePost = new UpdatePostMockTransactionalService();
     updatePost.execute.mockResolvedValue(true);
     handler = new UpdatePostHandler(

@@ -30,16 +30,18 @@ export class SearchMatchesHandler implements QueryHandler<SearchMatchesQuery, Ma
     const account = await this.accounts.get(userId);
     const start = (page - 1) * pageSize;
     const ids = await this.players.getMatchIds(account, { type, start, count: pageSize });
-    const saved = await this.matches.findByIds(account, ids);
-    const known = new Map(saved.map((match) => [match.id, match]));
+    const saved = await this.matches.getByIds(account, ids);
+    const savedById = new Map(saved.map((match) => [match.id, match]));
 
-    const loads = ids.map(async (id) => await (known.get(id) ?? this.download(account, id)));
+    const loads = ids.map(async (id) => await (savedById.get(id) ?? this.download(account, id)));
     // All of them finish before a failure is answered, so what was downloaded gets saved.
     await Promise.allSettled(loads);
-    const found = (await Promise.all(loads)).filter((match) => match !== null);
+    const matches = (await Promise.all(loads)).filter((match) => match !== null);
 
-    const champions = await this.catalog.describeByKeys(found.map((match) => match.championKey));
-    return found.map((match) => {
+    const champions = await this.catalog.getChampionsByKeys(
+      matches.map((match) => match.championKey),
+    );
+    return matches.map((match) => {
       const champion = champions.get(match.championKey);
       return {
         id: match.id,

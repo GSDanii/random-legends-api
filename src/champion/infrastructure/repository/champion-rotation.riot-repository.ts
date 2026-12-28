@@ -17,7 +17,7 @@ export class ChampionRotationRiotRepository implements ChampionRotationRepositor
   constructor(private readonly riot: RiotWrapper) {}
 
   async getCurrent(): Promise<ChampionRotation> {
-    return await this.cache.get(PLATFORM, () => this.download());
+    return await this.cache.getOrLoad(PLATFORM, () => this.download());
   }
 
   private async download(): Promise<ChampionRotation> {

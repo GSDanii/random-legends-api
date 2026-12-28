@@ -48,7 +48,7 @@ export class User {
     this.role = UserRole.Admin;
   }
 
-  profile(): UserProfile {
+  toProfile(): UserProfile {
     const { id, email, username, role, createdAt } = this;
     return { id, email, username, role, createdAt };
   }
