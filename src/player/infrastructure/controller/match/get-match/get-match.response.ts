@@ -60,6 +60,12 @@ export class ParticipantResponse {
   @ApiProperty()
   declare readonly minions: number;
 
+  @ApiProperty({ description: 'Damage dealt to champions' })
+  declare readonly damage: number;
+
+  @ApiProperty({ description: 'Gold earned' })
+  declare readonly gold: number;
+
   @ApiProperty({ type: [MatchItemResponse] })
   declare readonly items: MatchItemResponse[];
 }

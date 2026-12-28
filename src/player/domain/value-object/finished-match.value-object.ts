@@ -13,6 +13,8 @@ export interface MatchParticipant extends Omit<
   readonly number: number;
   readonly puuid: string;
   readonly team: number;
+  readonly damage: number;
+  readonly gold: number;
   readonly riotId: { readonly gameName: string; readonly tagLine: string } | null;
 }
 

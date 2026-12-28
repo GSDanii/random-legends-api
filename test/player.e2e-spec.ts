@@ -38,6 +38,8 @@ const participant = (puuid: string, overrides: object = {}) => ({
   assists: 9,
   totalMinionsKilled: 180,
   neutralMinionsKilled: 12,
+  totalDamageDealtToChampions: 24_500,
+  goldEarned: 13_200,
   item0: 3089,
   item1: 0,
   item2: 1001,
@@ -810,6 +812,8 @@ describe('Player', () => {
               tagLine: 'EUW',
             },
             champion: { id: 'Ahri' },
+            damage: 24_500,
+            gold: 13_200,
             items: [
               { id: 3089 },
               { id: 1001 },

@@ -164,6 +164,8 @@ export const getAParticipant = (overrides: Partial<MatchParticipant> = {}): Matc
   deaths: 2,
   assists: 3,
   minions: 150,
+  damage: 20_000,
+  gold: 12_000,
   itemIds: [1001],
   ...overrides,
 });

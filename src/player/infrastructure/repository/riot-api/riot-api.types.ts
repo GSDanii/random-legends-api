@@ -43,6 +43,8 @@ export interface RiotParticipantDto {
   assists: number;
   totalMinionsKilled: number;
   neutralMinionsKilled: number;
+  totalDamageDealtToChampions: number;
+  goldEarned: number;
   item0: number;
   item1: number;
   item2: number;
