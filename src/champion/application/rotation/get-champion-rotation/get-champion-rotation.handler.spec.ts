@@ -10,6 +10,7 @@ describe('GetChampionRotationHandler', () => {
     title: 'the Dark Child',
     tags: [],
     imageUrl: 'a',
+    portraitUrl: 'a',
   };
   const sona = {
     id: 'Sona',
@@ -17,6 +18,7 @@ describe('GetChampionRotationHandler', () => {
     title: 'Maven',
     tags: [],
     imageUrl: 's',
+    portraitUrl: 's',
   };
   let catalog: CatalogMockRepository;
   let handler: GetChampionRotationHandler;

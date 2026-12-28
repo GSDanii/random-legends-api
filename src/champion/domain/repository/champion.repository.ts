@@ -6,6 +6,7 @@ export interface ChampionSummary {
   readonly title: string;
   readonly tags: string[];
   readonly imageUrl: string;
+  readonly portraitUrl: string;
 }
 
 export interface ChampionDetail extends ChampionSummary {

@@ -14,7 +14,14 @@ interface BuildItem {
 }
 
 interface Build {
-  champion: { id: string; name: string; title: string; tags: string[]; imageUrl: string };
+  champion: {
+    id: string;
+    name: string;
+    title: string;
+    tags: string[];
+    imageUrl: string;
+    portraitUrl: string;
+  };
   boots: BuildItem;
   items: BuildItem[];
 }
@@ -33,6 +40,7 @@ const buildShape = Joi.object<Build, true>({
     title: Joi.string(),
     tags: Joi.array().items(Joi.string()),
     imageUrl: Joi.string(),
+    portraitUrl: Joi.string(),
   }),
   boots: itemShape,
   items: Joi.array().items(itemShape).length(5),

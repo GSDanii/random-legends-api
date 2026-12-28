@@ -11,7 +11,7 @@ import type {
 import type { DataDragonUrls } from '#champion/infrastructure/service/data-dragon-urls.service';
 import { SUMMARY_COLUMNS, toSummary, type VersionedSummaryRow } from './champion-summary.mapper';
 
-type DetailRow = Omit<ChampionDetail, 'imageUrl' | 'skins'> & { version: string };
+type DetailRow = Omit<ChampionDetail, 'imageUrl' | 'portraitUrl' | 'skins'> & { version: string };
 
 export class ChampionPostgresRepository implements ChampionRepository {
   constructor(
@@ -73,6 +73,7 @@ export class ChampionPostgresRepository implements ChampionRepository {
     return {
       ...detail,
       imageUrl: this.urls.championImage(version, id),
+      portraitUrl: this.urls.championPortrait(id),
       skins: skins.map(({ num, name }) => ({
         num,
         name,
