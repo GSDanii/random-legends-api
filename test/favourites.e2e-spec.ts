@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { parseSyncEnv } from '../src/config/env';
-import { syncCatalog } from '../src/modules/champions/sync-catalog';
+import { parseSyncEnv } from '#/config/env';
 import { createTestApp } from './support/app';
+import { syncOutcome } from './support/catalog';
 import { authClient, tokensFrom } from './support/auth';
 import { FakeDataDragon } from './support/data-dragon';
 import { resetDatabase, withNewVersionAfterEachQuery } from './support/database';
@@ -43,7 +43,7 @@ describe('Favourite champions', () => {
   beforeEach(async () => {
     await resetDatabase(database);
     const env = parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl });
-    await expect(syncCatalog(env)).resolves.toMatchObject({ ok: true });
+    await expect(syncOutcome(env)).resolves.toMatchObject({ ok: true });
     token = await signUp('alice');
   });
 

@@ -1,6 +1,4 @@
-import type { AppError } from '../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../building-blocks/domain/result';
-import { invalidPassword } from './errors';
+import { InvalidPasswordError } from './errors';
 
 const MIN_LENGTH = 12;
 const MAX_LENGTH = 128;
@@ -13,11 +11,17 @@ export class PlainPassword {
     this.#value = value;
   }
 
-  static create(input: string): Result<PlainPassword, AppError> {
+  /** For callers to which a password of the wrong length is not an error of its own. */
+  static parse(input: string): PlainPassword | undefined {
     // Counted in code points, so an emoji is one character.
     const { length } = Array.from(input);
-    if (length < MIN_LENGTH || length > MAX_LENGTH) return err(invalidPassword);
-    return ok(new PlainPassword(input));
+    return length < MIN_LENGTH || length > MAX_LENGTH ? undefined : new PlainPassword(input);
+  }
+
+  static create(input: string): PlainPassword {
+    const password = PlainPassword.parse(input);
+    if (!password) throw new InvalidPasswordError();
+    return password;
   }
 
   reveal(): string {

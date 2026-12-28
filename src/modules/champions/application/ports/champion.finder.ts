@@ -1,4 +1,4 @@
-import type { ChampionTag } from '../../domain/champion';
+import type { ChampionTag } from '#/modules/champions/domain/champion';
 
 export interface ChampionSummary {
   readonly id: string;

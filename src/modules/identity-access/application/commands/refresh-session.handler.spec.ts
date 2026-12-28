@@ -1,12 +1,10 @@
-import { authFixture, credentials } from '../../testing/setup';
-
-const rejected = { ok: false, error: { code: 'invalid_refresh_token' } };
+import { InvalidRefreshTokenError } from '#/modules/identity-access/domain/errors';
+import { authFixture, credentials } from '#/modules/identity-access/testing/setup';
 
 async function loggedIn() {
   const fixture = authFixture();
-  const session = await fixture.login.execute(credentials);
-  if (!session.ok) throw new Error('Login failed');
-  return { ...fixture, refreshToken: session.value.refreshToken };
+  const { refreshToken } = await fixture.login.execute(credentials);
+  return { ...fixture, refreshToken };
 }
 
 describe('RefreshSessionHandler', () => {
@@ -15,7 +13,7 @@ describe('RefreshSessionHandler', () => {
 
     const result = await refresh.execute({ refreshToken });
 
-    expect(result).toMatchObject({ ok: true, value: { refreshToken: 'refresh-2' } });
+    expect(result).toMatchObject({ refreshToken: 'refresh-2' });
     expect(store.refreshTokens.get('hash-of-refresh-1')?.consumedAt).not.toBeNull();
     expect(store.refreshTokens.get('hash-of-refresh-2')?.consumedAt).toBeNull();
   });
@@ -26,32 +24,36 @@ describe('RefreshSessionHandler', () => {
 
     const result = await refresh.execute({ refreshToken });
 
-    expect(result.ok && result.value.accessToken).toMatch(/\|ADMIN$/);
+    expect(result.accessToken).toMatch(/\|ADMIN$/);
   });
 
   it('revokes the session on reuse, and the revocation is committed', async () => {
     const { store, refresh, refreshToken } = await loggedIn();
     await refresh.execute({ refreshToken });
 
-    const reuse = await refresh.execute({ refreshToken });
+    const reuse = refresh.execute({ refreshToken });
 
-    // The fake unit of work rolls failed results back, so this only survives a commit.
-    expect(reuse).toMatchObject(rejected);
+    await expect(reuse).rejects.toThrow(InvalidRefreshTokenError);
+    // The fake unit of work rolls back what throws, so this only survives a commit.
     expect([...store.sessions.values()][0]?.revokedAt).not.toBeNull();
-    await expect(refresh.execute({ refreshToken: 'refresh-2' })).resolves.toMatchObject(rejected);
+    await expect(refresh.execute({ refreshToken: 'refresh-2' })).rejects.toThrow(
+      InvalidRefreshTokenError,
+    );
   });
 
   it('rejects an unknown token', async () => {
     const { refresh } = await loggedIn();
 
-    await expect(refresh.execute({ refreshToken: 'unknown' })).resolves.toMatchObject(rejected);
+    await expect(refresh.execute({ refreshToken: 'unknown' })).rejects.toThrow(
+      InvalidRefreshTokenError,
+    );
   });
 
   it('rejects a token after 7 days', async () => {
     const { refresh, clock, refreshToken } = await loggedIn();
     clock.advanceDays(7);
 
-    await expect(refresh.execute({ refreshToken })).resolves.toMatchObject(rejected);
+    await expect(refresh.execute({ refreshToken })).rejects.toThrow(InvalidRefreshTokenError);
   });
 
   it('never extends a session beyond 30 days', async () => {
@@ -59,13 +61,13 @@ describe('RefreshSessionHandler', () => {
     let current = refreshToken;
     for (let rotation = 0; rotation < 4; rotation += 1) {
       clock.advanceDays(6);
-      const result = await refresh.execute({ refreshToken: current });
-      if (!result.ok) throw new Error('Refresh failed');
-      current = result.value.refreshToken;
+      ({ refreshToken: current } = await refresh.execute({ refreshToken: current }));
     }
     clock.advanceDays(6);
 
-    await expect(refresh.execute({ refreshToken: current })).resolves.toMatchObject(rejected);
+    await expect(refresh.execute({ refreshToken: current })).rejects.toThrow(
+      InvalidRefreshTokenError,
+    );
   });
 
   it('rejects a token of a revoked session', async () => {
@@ -74,6 +76,6 @@ describe('RefreshSessionHandler', () => {
       store.sessions.set(id, { ...session, revokedAt: clock.now() });
     }
 
-    await expect(refresh.execute({ refreshToken })).resolves.toMatchObject(rejected);
+    await expect(refresh.execute({ refreshToken })).rejects.toThrow(InvalidRefreshTokenError);
   });
 });

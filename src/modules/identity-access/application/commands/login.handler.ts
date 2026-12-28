@@ -1,26 +1,24 @@
-import type { Clock } from '../../../../building-blocks/application/clock';
-import type { CommandHandler } from '../../../../building-blocks/application/command-handler';
-import type { UnitOfWork } from '../../../../building-blocks/application/unit-of-work';
-import type { AppError } from '../../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../../building-blocks/domain/result';
-import { Email } from '../../domain/email';
-import { invalidCredentials } from '../../domain/errors';
-import { PlainPassword } from '../../domain/plain-password';
-import { RefreshToken } from '../../domain/refresh-token';
-import { Session } from '../../domain/session';
-import type { AuthTokens } from '../auth-tokens';
-import type { AccessTokenIssuer } from '../ports/access-token';
-import type { PasswordHasher } from '../ports/password-hasher';
-import type { RefreshTokenGenerator } from '../ports/refresh-token-generator';
-import type { SessionRepository } from '../ports/session.repository';
-import type { UserRepository } from '../ports/user.repository';
+import type { Clock } from '#/building-blocks/application/clock';
+import type { CommandHandler } from '#/building-blocks/application/command-handler';
+import type { UnitOfWork } from '#/building-blocks/application/unit-of-work';
+import { Email } from '#/modules/identity-access/domain/email';
+import { InvalidCredentialsError } from '#/modules/identity-access/domain/errors';
+import { PlainPassword } from '#/modules/identity-access/domain/plain-password';
+import { RefreshToken } from '#/modules/identity-access/domain/refresh-token';
+import { Session } from '#/modules/identity-access/domain/session';
+import type { AuthTokens } from '#/modules/identity-access/application/auth-tokens';
+import type { AccessTokenIssuer } from '#/modules/identity-access/application/ports/access-token';
+import type { PasswordHasher } from '#/modules/identity-access/application/ports/password-hasher';
+import type { RefreshTokenGenerator } from '#/modules/identity-access/application/ports/refresh-token-generator';
+import type { SessionRepository } from '#/modules/identity-access/application/ports/session.repository';
+import type { UserRepository } from '#/modules/identity-access/application/ports/user.repository';
 
 export interface LoginCommand {
   readonly email: string;
   readonly password: string;
 }
 
-export class LoginHandler implements CommandHandler<LoginCommand, Result<AuthTokens, AppError>> {
+export class LoginHandler implements CommandHandler<LoginCommand, AuthTokens> {
   constructor(
     private readonly users: UserRepository,
     private readonly sessions: SessionRepository,
@@ -33,18 +31,18 @@ export class LoginHandler implements CommandHandler<LoginCommand, Result<AuthTok
     private readonly decoyHash: string,
   ) {}
 
-  async execute(command: LoginCommand): Promise<Result<AuthTokens, AppError>> {
-    const email = Email.create(command.email);
-    const password = PlainPassword.create(command.password);
-    if (!email.ok || !password.ok) return err(invalidCredentials);
+  async execute(command: LoginCommand): Promise<AuthTokens> {
+    const email = Email.parse(command.email);
+    const password = PlainPassword.parse(command.password);
+    if (!email || !password) throw new InvalidCredentialsError();
 
-    const user = await this.users.findByEmail(email.value.value);
+    const user = await this.users.findByEmail(email.value);
     // An unknown email costs one verification too, so timing does not reveal it.
     const matches = await this.hasher.verify(
       user?.passwordHash ?? this.decoyHash,
-      password.value.reveal(),
+      password.reveal(),
     );
-    if (!user || !matches) return err(invalidCredentials);
+    if (!user || !matches) throw new InvalidCredentialsError();
 
     return this.unitOfWork.run(async () => {
       const now = this.clock.now();
@@ -57,7 +55,7 @@ export class LoginHandler implements CommandHandler<LoginCommand, Result<AuthTok
         sessionId: session.id,
         role: user.role,
       });
-      return ok({ accessToken: access.token, refreshToken: token, expiresIn: access.expiresIn });
+      return { accessToken: access.token, refreshToken: token, expiresIn: access.expiresIn };
     });
   }
 }

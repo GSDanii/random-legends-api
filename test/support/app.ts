@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../../src/app.module';
-import { parseEnv } from '../../src/config/env';
-import { APP_OPTIONS, configureApp } from '../../src/configure-app';
+import { AppModule } from '#/app.module';
+import { parseEnv } from '#/config/env';
+import { APP_OPTIONS, configureApp } from '#/configure-app';
 import { resetDatabase } from './database';
 
 export async function createTestApp(

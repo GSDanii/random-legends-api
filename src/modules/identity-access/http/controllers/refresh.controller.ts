@@ -1,12 +1,14 @@
 import { Body, Controller, Header, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { AppErrorException } from '../../../../http/app-error.exception';
-import { Public } from '../../../../http/auth/public.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { RefreshSessionHandler } from '../../application/commands/refresh-session.handler';
-import { RefreshDto } from '../dto/refresh.dto';
-import { TokensResponse, toTokensResponse } from '../dto/tokens.response';
+import { Public } from '#/http/auth/public.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { RefreshSessionHandler } from '#/modules/identity-access/application/commands/refresh-session.handler';
+import { RefreshDto } from '#/modules/identity-access/http/dto/refresh.dto';
+import {
+  TokensResponse,
+  toTokensResponse,
+} from '#/modules/identity-access/http/dto/tokens.response';
 
 @ApiTags('auth')
 @Controller('auth/refresh')
@@ -23,8 +25,6 @@ export class RefreshController {
   @ApiProblemResponse(401, 'The refresh token is unknown, expired, revoked or already used')
   @ApiProblemResponse(429, 'Too many requests')
   async refresh(@Body() body: RefreshDto) {
-    const result = await this.refreshSession.execute(body);
-    if (!result.ok) throw new AppErrorException(result.error);
-    return toTokensResponse(result.value);
+    return toTokensResponse(await this.refreshSession.execute(body));
   }
 }

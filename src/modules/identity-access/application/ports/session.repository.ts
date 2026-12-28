@@ -1,5 +1,5 @@
-import type { RefreshToken } from '../../domain/refresh-token';
-import type { Session } from '../../domain/session';
+import type { RefreshToken } from '#/modules/identity-access/domain/refresh-token';
+import type { Session } from '#/modules/identity-access/domain/session';
 
 export interface SessionRepository {
   add(session: Session): Promise<void>;

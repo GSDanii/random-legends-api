@@ -1,10 +1,13 @@
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { BuildItem, BuildPoolFinder } from '../../application/ports/build-pool.finder';
-import type { ChampionSummary } from '../../application/ports/champion.finder';
-import type { ChampionTag } from '../../domain/champion';
-import type { Item, ItemKind } from '../../domain/item';
-import type { BuildPool } from '../../domain/random-build';
-import type { DataDragonUrls } from '../data-dragon/data-dragon-urls';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type {
+  BuildItem,
+  BuildPoolFinder,
+} from '#/modules/champions/application/ports/build-pool.finder';
+import type { ChampionSummary } from '#/modules/champions/application/ports/champion.finder';
+import type { ChampionTag } from '#/modules/champions/domain/champion';
+import type { Item, ItemKind } from '#/modules/champions/domain/item';
+import type { BuildPool } from '#/modules/champions/domain/random-build';
+import type { DataDragonUrls } from '#/modules/champions/infrastructure/data-dragon/data-dragon-urls';
 import { type SummaryRow, toSummary } from './champion-summary';
 
 interface PoolRow {

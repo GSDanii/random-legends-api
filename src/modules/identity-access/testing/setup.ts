@@ -1,6 +1,6 @@
-import { LoginHandler } from '../application/commands/login.handler';
-import { RefreshSessionHandler } from '../application/commands/refresh-session.handler';
-import { User } from '../domain/user';
+import { LoginHandler } from '#/modules/identity-access/application/commands/login.handler';
+import { RefreshSessionHandler } from '#/modules/identity-access/application/commands/refresh-session.handler';
+import { User } from '#/modules/identity-access/domain/user';
 import {
   FakeAccessTokens,
   FakeClock,

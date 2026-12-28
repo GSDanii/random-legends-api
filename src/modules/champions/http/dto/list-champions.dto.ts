@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { CHAMPION_TAGS } from '../../domain/champion';
+import { CHAMPION_TAGS } from '#/modules/champions/domain/champion';
 import { paginationShape } from './pagination';
 
 export class ListChampionsDto extends createZodDto(

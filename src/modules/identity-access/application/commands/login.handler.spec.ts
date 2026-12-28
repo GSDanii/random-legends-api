@@ -1,4 +1,5 @@
-import { authFixture, credentials } from '../../testing/setup';
+import { InvalidCredentialsError } from '#/modules/identity-access/domain/errors';
+import { authFixture, credentials } from '#/modules/identity-access/testing/setup';
 
 describe('LoginHandler', () => {
   it('opens a 30-day session with a 7-day refresh token', async () => {
@@ -6,7 +7,7 @@ describe('LoginHandler', () => {
 
     const result = await login.execute({ ...credentials, email: ' AHRI@example.com' });
 
-    expect(result).toMatchObject({ ok: true, value: { refreshToken: 'refresh-1' } });
+    expect(result).toMatchObject({ refreshToken: 'refresh-1' });
     const [session] = store.sessions.values();
     const [token] = store.refreshTokens.values();
     const days = (date?: Date) => ((date?.getTime() ?? 0) - clock.now().getTime()) / 86_400_000;
@@ -24,17 +25,18 @@ describe('LoginHandler', () => {
   ])('answers the same for %s', async (_case, override) => {
     const { store, login } = authFixture();
 
-    const result = await login.execute({ ...credentials, ...override });
+    const attempt = login.execute({ ...credentials, ...override });
 
-    expect(result).toMatchObject({ ok: false, error: { code: 'invalid_credentials' } });
+    await expect(attempt).rejects.toThrow(InvalidCredentialsError);
     expect(store.sessions.size).toBe(0);
   });
 
   it('verifies against the decoy hash when the email is unknown', async () => {
     const { hasher, login } = authFixture();
 
-    await login.execute({ ...credentials, email: 'nobody@example.com' });
+    const attempt = login.execute({ ...credentials, email: 'nobody@example.com' });
 
+    await expect(attempt).rejects.toThrow(InvalidCredentialsError);
     expect(hasher.verified).toEqual(['decoy-hash']);
   });
 });

@@ -4,8 +4,8 @@ import type {
   AccessTokenClaims,
   AccessTokenIssuer,
   AccessTokenVerifier,
-} from '../../application/ports/access-token';
-import { USER_ROLES } from '../../domain/user-role';
+} from '#/modules/identity-access/application/ports/access-token';
+import { USER_ROLES } from '#/modules/identity-access/domain/user-role';
 
 const LIFETIME_SECONDS = 15 * 60;
 const ALGORITHM = 'HS256';

@@ -1,5 +1,5 @@
 import { EntitySchema } from 'typeorm';
-import type { Item } from '../../domain/item';
+import type { Item } from '#/modules/champions/domain/item';
 
 export type ItemRecord = Item & { available: boolean };
 

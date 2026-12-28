@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { z } from 'zod';
-import { parseSyncEnv } from '../src/config/env';
-import { syncCatalog } from '../src/modules/champions/sync-catalog';
+import { parseSyncEnv } from '#/config/env';
 import { createTestApp } from './support/app';
+import { syncOutcome } from './support/catalog';
 import { FakeDataDragon, item } from './support/data-dragon';
 
 const itemShape = z.strictObject({
@@ -33,7 +33,7 @@ describe('Random build', () => {
   const get = (query = '') => request(app.getHttpServer()).get(`/api/v1/random-build${query}`);
   const sync = async () => {
     const env = parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl });
-    await expect(syncCatalog(env)).resolves.toMatchObject({ ok: true });
+    await expect(syncOutcome(env)).resolves.toMatchObject({ ok: true });
   };
 
   beforeAll(async () => {

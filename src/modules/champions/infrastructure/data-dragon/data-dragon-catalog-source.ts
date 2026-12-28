@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import type { AppError } from '../../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../../building-blocks/domain/result';
-import type { CatalogSource, PublishedCatalog } from '../../application/ports/catalog-source';
-import { catalogSourceUnavailable } from '../../domain/errors';
+import type {
+  CatalogSource,
+  PublishedCatalog,
+} from '#/modules/champions/application/ports/catalog-source';
+import { CatalogSourceUnavailableError } from '#/modules/champions/domain/errors';
 import { championsFileSchema, itemsFileSchema, versionsSchema } from './data-dragon.schemas';
 import type { DataDragonUrls } from './data-dragon-urls';
 
@@ -12,21 +13,19 @@ const SUMMONERS_RIFT_MAP = '11';
 export class DataDragonCatalogSource implements CatalogSource {
   constructor(private readonly urls: DataDragonUrls) {}
 
-  async latestVersion(): Promise<Result<string, AppError>> {
-    const versions = await this.fetchJson(this.urls.versions(), versionsSchema);
-    return versions.ok ? ok(versions.value[0]) : versions;
+  async latestVersion(): Promise<string> {
+    const [latest] = await this.fetchJson(this.urls.versions(), versionsSchema);
+    return latest;
   }
 
-  async download(version: string): Promise<Result<PublishedCatalog, AppError>> {
+  async download(version: string): Promise<PublishedCatalog> {
     const [champions, items] = await Promise.all([
       this.fetchJson(this.urls.data(version, 'championFull.json'), championsFileSchema),
       this.fetchJson(this.urls.data(version, 'item.json'), itemsFileSchema),
     ]);
-    if (!champions.ok) return champions;
-    if (!items.ok) return items;
 
-    return ok({
-      champions: Object.values(champions.value.data).map((champion) => ({
+    return {
+      champions: Object.values(champions.data).map((champion) => ({
         id: champion.id,
         riotKey: champion.key,
         name: champion.name,
@@ -42,7 +41,7 @@ export class DataDragonCatalogSource implements CatalogSource {
           .filter((skin) => skin.parentSkin === undefined)
           .map(({ num, name }) => ({ num, name })),
       })),
-      items: Object.entries(items.value.data).map(([id, item]) => ({
+      items: Object.entries(items.data).map(([id, item]) => ({
         id: Number(id),
         name: item.name,
         gold: item.gold.total,
@@ -55,25 +54,26 @@ export class DataDragonCatalogSource implements CatalogSource {
         consumable: item.consumed || item.tags.includes('Consumable'),
         restricted: item.requiredChampion !== undefined || item.requiredAlly !== undefined,
       })),
-    });
+    };
   }
 
-  private async fetchJson<T>(url: string, schema: z.ZodType<T>): Promise<Result<T, AppError>> {
-    const failure = (reason: string) => err(catalogSourceUnavailable(`${url} ${reason}`));
+  private async fetchJson<T>(url: string, schema: z.ZodType<T>): Promise<T> {
+    const failure = (reason: string) => new CatalogSourceUnavailableError(`${url} ${reason}`);
 
+    let response: Response;
     let body: unknown;
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (!response.ok) return failure(`answered ${response.status}`);
-      body = await response.json();
+      response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (response.ok) body = await response.json();
     } catch (error) {
-      return failure(`could not be read (${describe(error)})`);
+      throw failure(`could not be read (${describe(error)})`);
     }
+    if (!response.ok) throw failure(`answered ${response.status}`);
 
     const parsed = schema.safeParse(body);
-    if (parsed.success) return ok(parsed.data);
+    if (parsed.success) return parsed.data;
     const field = parsed.error.issues[0]?.path.join('.');
-    return failure(`has an unexpected format at "${field}"`);
+    throw failure(`has an unexpected format at "${field}"`);
   }
 }
 

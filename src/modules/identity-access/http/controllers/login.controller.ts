@@ -1,12 +1,14 @@
 import { Body, Controller, Header, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { AppErrorException } from '../../../../http/app-error.exception';
-import { Public } from '../../../../http/auth/public.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { LoginHandler } from '../../application/commands/login.handler';
-import { LoginDto } from '../dto/login.dto';
-import { TokensResponse, toTokensResponse } from '../dto/tokens.response';
+import { Public } from '#/http/auth/public.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { LoginHandler } from '#/modules/identity-access/application/commands/login.handler';
+import { LoginDto } from '#/modules/identity-access/http/dto/login.dto';
+import {
+  TokensResponse,
+  toTokensResponse,
+} from '#/modules/identity-access/http/dto/tokens.response';
 
 @ApiTags('auth')
 @Controller('auth/login')
@@ -23,8 +25,6 @@ export class LoginController {
   @ApiProblemResponse(401, 'Invalid email or password')
   @ApiProblemResponse(429, 'Too many requests')
   async login(@Body() body: LoginDto) {
-    const result = await this.loginHandler.execute(body);
-    if (!result.ok) throw new AppErrorException(result.error);
-    return toTokensResponse(result.value);
+    return toTokensResponse(await this.loginHandler.execute(body));
   }
 }

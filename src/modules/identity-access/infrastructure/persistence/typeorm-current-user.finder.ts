@@ -1,5 +1,8 @@
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { CurrentUser, CurrentUserFinder } from '../../application/ports/current-user.finder';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type {
+  CurrentUser,
+  CurrentUserFinder,
+} from '#/modules/identity-access/application/ports/current-user.finder';
 import { userSchema } from './user.orm-entity';
 
 export class TypeOrmCurrentUserFinder implements CurrentUserFinder {

@@ -1,8 +1,8 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
-import { parseSyncEnv } from '../src/config/env';
-import { syncCatalog } from '../src/modules/champions/sync-catalog';
+import { parseSyncEnv } from '#/config/env';
 import { createTestApp } from './support/app';
+import { syncOutcome } from './support/catalog';
 import { FakeDataDragon, item } from './support/data-dragon';
 import { resetDatabase } from './support/database';
 
@@ -12,7 +12,7 @@ describe('Catalog synchronisation', () => {
   let database: DataSource;
   let baseUrl: string;
 
-  const sync = () => syncCatalog(parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl }));
+  const sync = () => syncOutcome(parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl }));
 
   // xmin changes whenever a row is written, so equal snapshots mean nothing was touched.
   const snapshot = () =>

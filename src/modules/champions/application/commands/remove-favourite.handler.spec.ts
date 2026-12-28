@@ -1,4 +1,4 @@
-import { InMemoryFavourites } from '../../testing/fakes';
+import { InMemoryFavourites } from '#/modules/champions/testing/fakes';
 import { RemoveFavouriteHandler } from './remove-favourite.handler';
 
 const createdAt = new Date('2026-01-01T00:00:00.000Z');

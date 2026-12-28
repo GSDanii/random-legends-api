@@ -1,7 +1,5 @@
-import type { AppError } from '../../../../building-blocks/domain/app-error';
-import type { Result } from '../../../../building-blocks/domain/result';
-import type { Champion } from '../../domain/champion';
-import type { PublishedItem } from '../../domain/item';
+import type { Champion } from '#/modules/champions/domain/champion';
+import type { PublishedItem } from '#/modules/champions/domain/item';
 
 export interface PublishedCatalog {
   readonly champions: Champion[];
@@ -9,6 +7,6 @@ export interface PublishedCatalog {
 }
 
 export interface CatalogSource {
-  latestVersion(): Promise<Result<string, AppError>>;
-  download(version: string): Promise<Result<PublishedCatalog, AppError>>;
+  latestVersion(): Promise<string>;
+  download(version: string): Promise<PublishedCatalog>;
 }

@@ -10,8 +10,7 @@ import {
 import type { Response } from 'express';
 import { ZodValidationException } from 'nestjs-zod';
 import { z, ZodError } from 'zod';
-import type { AppErrorKind } from '../building-blocks/domain/app-error';
-import { AppErrorException } from './app-error.exception';
+import { AppError, type AppErrorKind } from '#/building-blocks/domain/app-error';
 import { PROBLEM_CONTENT_TYPE, problem, type ProblemDetails } from './problem-details';
 
 const STATUS_BY_KIND: Record<AppErrorKind, HttpStatus> = {
@@ -52,9 +51,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (exception instanceof ZodValidationException) {
       return this.validationProblem(exception.getZodError());
     }
-    if (exception instanceof AppErrorException) {
-      const status = STATUS_BY_KIND[exception.error.kind];
-      return problem(status, exception.error.code, exception.error.message);
+    if (exception instanceof AppError) {
+      return problem(STATUS_BY_KIND[exception.kind], exception.code, exception.message);
     }
     if (exception instanceof HttpException) return fromStatus(exception.getStatus());
 

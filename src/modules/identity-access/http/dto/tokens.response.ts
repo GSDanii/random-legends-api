@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import type { AuthTokens } from '../../application/auth-tokens';
+import type { AuthTokens } from '#/modules/identity-access/application/auth-tokens';
 
 export class TokensResponse extends createZodDto(
   z.object({

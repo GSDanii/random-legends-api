@@ -1,10 +1,9 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
-import type { AuthenticatedRequest } from '../../../http/auth/current-user.decorator';
-import { IS_PUBLIC } from '../../../http/auth/public.decorator';
-import { AppErrorException } from '../../../http/app-error.exception';
-import type { AccessTokenVerifier } from '../application/ports/access-token';
-import { unauthenticated } from '../../../building-blocks/domain/app-error';
+import type { AuthenticatedRequest } from '#/http/auth/current-user.decorator';
+import { IS_PUBLIC } from '#/http/auth/public.decorator';
+import type { AccessTokenVerifier } from '#/modules/identity-access/application/ports/access-token';
+import { UnauthenticatedError } from '#/building-blocks/domain/app-error';
 
 export class AccessTokenGuard implements CanActivate {
   constructor(
@@ -25,7 +24,7 @@ export class AccessTokenGuard implements CanActivate {
       scheme?.toLowerCase() === 'bearer' && token
         ? await this.accessTokens.verify(token)
         : undefined;
-    if (!claims) throw new AppErrorException(unauthenticated);
+    if (!claims) throw new UnauthenticatedError();
 
     request.user = claims;
     return true;

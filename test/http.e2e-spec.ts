@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { createTestApp } from './support/app';
 
 describe('HTTP conventions', () => {
@@ -40,6 +41,24 @@ describe('HTTP conventions', () => {
       .expect('Content-Type', /application\/problem\+json/);
 
     expect(response.body).toMatchObject({ status, code });
+  });
+
+  it('answers a generic 500 that hides the message of an unexpected error', async () => {
+    const failure = new Error('secret connection string');
+    const spy = jest.spyOn(app.get(DataSource).manager, 'query').mockRejectedValueOnce(failure);
+    try {
+      const response = await request(app.getHttpServer()).get('/api/v1/champions').expect(500);
+
+      expect(response.body).toEqual({
+        type: 'about:blank',
+        title: 'Internal Server Error',
+        status: 500,
+        code: 'internal_server_error',
+        detail: 'Internal Server Error',
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('serves the API documentation', async () => {

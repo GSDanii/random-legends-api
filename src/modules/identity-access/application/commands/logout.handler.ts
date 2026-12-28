@@ -1,6 +1,6 @@
-import type { Clock } from '../../../../building-blocks/application/clock';
-import type { CommandHandler } from '../../../../building-blocks/application/command-handler';
-import type { SessionRepository } from '../ports/session.repository';
+import type { Clock } from '#/building-blocks/application/clock';
+import type { CommandHandler } from '#/building-blocks/application/command-handler';
+import type { SessionRepository } from '#/modules/identity-access/application/ports/session.repository';
 
 export interface LogoutCommand {
   readonly sessionId: string;

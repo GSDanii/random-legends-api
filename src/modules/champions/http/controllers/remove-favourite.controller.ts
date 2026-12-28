@@ -1,8 +1,8 @@
 import { Controller, Delete, HttpCode, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser, CurrentUser } from '../../../../http/auth/current-user.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { RemoveFavouriteHandler } from '../../application/commands/remove-favourite.handler';
+import { type AuthenticatedUser, CurrentUser } from '#/http/auth/current-user.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { RemoveFavouriteHandler } from '#/modules/champions/application/commands/remove-favourite.handler';
 
 @ApiTags('favourites')
 @ApiBearerAuth()

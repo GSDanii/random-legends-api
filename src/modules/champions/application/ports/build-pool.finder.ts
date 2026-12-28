@@ -1,5 +1,5 @@
-import type { ChampionTag } from '../../domain/champion';
-import type { BuildPool } from '../../domain/random-build';
+import type { ChampionTag } from '#/modules/champions/domain/champion';
+import type { BuildPool } from '#/modules/champions/domain/random-build';
 import type { ChampionSummary } from './champion.finder';
 
 export interface BuildItem {

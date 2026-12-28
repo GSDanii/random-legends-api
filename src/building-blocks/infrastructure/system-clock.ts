@@ -1,4 +1,4 @@
-import type { Clock } from '../application/clock';
+import type { Clock } from '#/building-blocks/application/clock';
 
 export class SystemClock implements Clock {
   now(): Date {

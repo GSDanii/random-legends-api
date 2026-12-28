@@ -1,5 +1,5 @@
-import type { ChampionSummary } from '../../application/ports/champion.finder';
-import type { DataDragonUrls } from '../data-dragon/data-dragon-urls';
+import type { ChampionSummary } from '#/modules/champions/application/ports/champion.finder';
+import type { DataDragonUrls } from '#/modules/champions/infrastructure/data-dragon/data-dragon-urls';
 
 export type SummaryRow = Omit<ChampionSummary, 'imageUrl'>;
 export type VersionedSummaryRow = SummaryRow & { version: string };

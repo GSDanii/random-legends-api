@@ -1,7 +1,11 @@
-import type { ChampionTag } from '../../domain/champion';
-import type { RandomSource } from '../../domain/random-source';
-import type { BuildItem, BuildPoolFinder } from '../ports/build-pool.finder';
-import type { ChampionSummary } from '../ports/champion.finder';
+import type { ChampionTag } from '#/modules/champions/domain/champion';
+import { CatalogNotReadyError } from '#/modules/champions/domain/errors';
+import type { RandomSource } from '#/modules/champions/domain/random-source';
+import type {
+  BuildItem,
+  BuildPoolFinder,
+} from '#/modules/champions/application/ports/build-pool.finder';
+import type { ChampionSummary } from '#/modules/champions/application/ports/champion.finder';
 import { GetRandomBuildHandler } from './get-random-build.handler';
 
 const summary = (id: string): ChampionSummary => ({
@@ -42,11 +46,8 @@ describe('GetRandomBuildHandler', () => {
     async (_case, random, champion, boots, items) => {
       const result = await setup(random).handler.execute({});
 
-      expect(result).toMatchObject({
-        ok: true,
-        value: { champion: { id: champion }, boots: { id: boots } },
-      });
-      expect(result.ok && result.value.items.map(({ id }) => id)).toEqual(items);
+      expect(result).toMatchObject({ champion: { id: champion }, boots: { id: boots } });
+      expect(result.items.map(({ id }) => id)).toEqual(items);
     },
   );
 
@@ -64,9 +65,6 @@ describe('GetRandomBuildHandler', () => {
     ['no boots', { ...fullPool, boots: [] }],
     ['four legendary items', { ...fullPool, legendaries: fullPool.legendaries.slice(0, 4) }],
   ])('is not ready with %s', async (_case, pool) => {
-    await expect(setup(first, pool).handler.execute({})).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'catalog_not_ready' },
-    });
+    await expect(setup(first, pool).handler.execute({})).rejects.toThrow(CatalogNotReadyError);
   });
 });

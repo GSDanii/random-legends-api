@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { RefreshTokenGenerator } from '../../application/ports/refresh-token-generator';
+import type { RefreshTokenGenerator } from '#/modules/identity-access/application/ports/refresh-token-generator';
 
 export class CryptoRefreshTokenGenerator implements RefreshTokenGenerator {
   generate(): { token: string; hash: string } {

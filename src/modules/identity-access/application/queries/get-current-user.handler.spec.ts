@@ -1,5 +1,6 @@
-import { InMemoryCurrentUsers } from '../../testing/fakes';
-import { authFixture } from '../../testing/setup';
+import { UnauthenticatedError } from '#/building-blocks/domain/app-error';
+import { InMemoryCurrentUsers } from '#/modules/identity-access/testing/fakes';
+import { authFixture } from '#/modules/identity-access/testing/setup';
 import { GetCurrentUserHandler } from './get-current-user.handler';
 
 describe('GetCurrentUserHandler', () => {
@@ -8,14 +9,11 @@ describe('GetCurrentUserHandler', () => {
   it('returns the user without credentials', async () => {
     const result = await handler.execute({ userId: 'user-1' });
 
-    expect(result).toMatchObject({ ok: true, value: { email: 'ahri@example.com' } });
-    expect(result.ok && result.value).not.toHaveProperty('passwordHash');
+    expect(result).toMatchObject({ email: 'ahri@example.com' });
+    expect(result).not.toHaveProperty('passwordHash');
   });
 
   it('fails when the user no longer exists', async () => {
-    await expect(handler.execute({ userId: 'gone' })).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'unauthenticated' },
-    });
+    await expect(handler.execute({ userId: 'gone' })).rejects.toThrow(UnauthenticatedError);
   });
 });

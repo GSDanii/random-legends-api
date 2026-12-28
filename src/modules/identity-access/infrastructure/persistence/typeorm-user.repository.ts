@@ -1,31 +1,24 @@
-import { QueryFailedError } from 'typeorm';
-import { z } from 'zod';
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { AppError } from '../../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../../building-blocks/domain/result';
-import type { UserRepository } from '../../application/ports/user.repository';
-import { emailTaken, usernameTaken } from '../../domain/errors';
-import { User } from '../../domain/user';
+import type { AppError } from '#/building-blocks/domain/app-error';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import { translateViolation } from '#/building-blocks/infrastructure/postgres-errors';
+import type { UserRepository } from '#/modules/identity-access/application/ports/user.repository';
+import { EmailTakenError, UsernameTakenError } from '#/modules/identity-access/domain/errors';
+import { User } from '#/modules/identity-access/domain/user';
 import { userSchema } from './user.orm-entity';
 
-const uniqueViolationSchema = z.object({ code: z.literal('23505'), constraint: z.string() });
-
-const ERROR_BY_CONSTRAINT: Partial<Record<string, AppError>> = {
-  users_email_key: emailTaken,
-  users_username_lower_key: usernameTaken,
-};
+const ERROR_BY_CONSTRAINT = new Map<string, new () => AppError>([
+  ['users_email_key', EmailTakenError],
+  ['users_username_lower_key', UsernameTakenError],
+]);
 
 export class TypeOrmUserRepository implements UserRepository {
   constructor(private readonly unitOfWork: TypeOrmUnitOfWork) {}
 
-  async add(user: User): Promise<Result<void, AppError>> {
+  async add(user: User): Promise<void> {
     try {
       await this.users.insert(user.toState());
-      return ok(undefined);
     } catch (error) {
-      const taken = takenBy(error);
-      if (!taken) throw error;
-      return err(taken);
+      throw translateViolation(error, ERROR_BY_CONSTRAINT);
     }
   }
 
@@ -42,10 +35,4 @@ export class TypeOrmUserRepository implements UserRepository {
   private get users() {
     return this.unitOfWork.manager.getRepository(userSchema);
   }
-}
-
-function takenBy(error: unknown): AppError | undefined {
-  if (!(error instanceof QueryFailedError)) return undefined;
-  const violation = uniqueViolationSchema.safeParse(error.driverError);
-  return violation.success ? ERROR_BY_CONSTRAINT[violation.data.constraint] : undefined;
 }

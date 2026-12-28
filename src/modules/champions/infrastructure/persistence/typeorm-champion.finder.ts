@@ -1,11 +1,11 @@
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
 import type {
   ChampionDetail,
   ChampionFilter,
   ChampionFinder,
   ChampionPage,
-} from '../../application/ports/champion.finder';
-import type { DataDragonUrls } from '../data-dragon/data-dragon-urls';
+} from '#/modules/champions/application/ports/champion.finder';
+import type { DataDragonUrls } from '#/modules/champions/infrastructure/data-dragon/data-dragon-urls';
 import { toSummary, type VersionedSummaryRow } from './champion-summary';
 
 type DetailRow = Omit<ChampionDetail, 'imageUrl' | 'skins'> & { version: string };

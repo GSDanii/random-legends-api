@@ -1,7 +1,7 @@
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { SessionRepository } from '../../application/ports/session.repository';
-import { RefreshToken } from '../../domain/refresh-token';
-import { Session } from '../../domain/session';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type { SessionRepository } from '#/modules/identity-access/application/ports/session.repository';
+import { RefreshToken } from '#/modules/identity-access/domain/refresh-token';
+import { Session } from '#/modules/identity-access/domain/session';
 import { refreshTokenSchema } from './refresh-token.orm-entity';
 import { sessionSchema } from './session.orm-entity';
 

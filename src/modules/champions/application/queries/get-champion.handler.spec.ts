@@ -1,4 +1,5 @@
-import type { ChampionFinder } from '../ports/champion.finder';
+import { ChampionNotFoundError } from '#/modules/champions/domain/errors';
+import type { ChampionFinder } from '#/modules/champions/application/ports/champion.finder';
 import { GetChampionHandler } from './get-champion.handler';
 
 function setup() {
@@ -20,10 +21,7 @@ describe('GetChampionHandler', () => {
   ])('does not find %j, looking it up only if well formed', async (id, lookedUp) => {
     const { asked, handler } = setup();
 
-    await expect(handler.execute({ id })).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'champion_not_found' },
-    });
+    await expect(handler.execute({ id })).rejects.toThrow(ChampionNotFoundError);
     expect(asked).toEqual(lookedUp);
   });
 });

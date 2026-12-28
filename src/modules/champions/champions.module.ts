@@ -1,9 +1,9 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { PersistenceModule } from '../../building-blocks/infrastructure/persistence.module';
-import { TypeOrmUnitOfWork } from '../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { Env } from '../../config/env';
-import { SystemClock } from '../../building-blocks/infrastructure/system-clock';
+import { PersistenceModule } from '#/building-blocks/infrastructure/persistence.module';
+import { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type { Env } from '#/config/env';
+import { SystemClock } from '#/building-blocks/infrastructure/system-clock';
 import { AddFavouriteHandler } from './application/commands/add-favourite.handler';
 import { RemoveFavouriteHandler } from './application/commands/remove-favourite.handler';
 import { GetRandomBuildHandler } from './application/queries/get-random-build.handler';

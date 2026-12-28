@@ -1,4 +1,4 @@
-import type { UserRole } from '../../domain/user-role';
+import type { UserRole } from '#/modules/identity-access/domain/user-role';
 
 export interface CurrentUser {
   readonly id: string;

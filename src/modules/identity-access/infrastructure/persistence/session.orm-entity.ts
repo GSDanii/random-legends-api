@@ -1,5 +1,5 @@
 import { EntitySchema } from 'typeorm';
-import type { SessionState } from '../../domain/session';
+import type { SessionState } from '#/modules/identity-access/domain/session';
 
 export const sessionSchema = new EntitySchema<SessionState>({
   name: 'Session',

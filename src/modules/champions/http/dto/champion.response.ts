@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { LEGENDARY_ITEMS_PER_BUILD } from '../../domain/random-build';
+import { LEGENDARY_ITEMS_PER_BUILD } from '#/modules/champions/domain/random-build';
 
 const summarySchema = z.object({
   id: z.string(),

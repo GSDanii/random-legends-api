@@ -1,10 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Public } from '../../../../http/auth/public.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { ListChampionsHandler } from '../../application/queries/list-champions.handler';
-import { ChampionPageResponse } from '../dto/champion.response';
-import { ListChampionsDto } from '../dto/list-champions.dto';
+import { Public } from '#/http/auth/public.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { ListChampionsHandler } from '#/modules/champions/application/queries/list-champions.handler';
+import { ChampionPageResponse } from '#/modules/champions/http/dto/champion.response';
+import { ListChampionsDto } from '#/modules/champions/http/dto/list-champions.dto';
 
 @ApiTags('champions')
 @Controller('champions')

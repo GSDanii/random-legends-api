@@ -1,5 +1,5 @@
-import type { Champion } from '../../domain/champion';
-import type { Item } from '../../domain/item';
+import type { Champion } from '#/modules/champions/domain/champion';
+import type { Item } from '#/modules/champions/domain/item';
 
 export interface Catalog {
   readonly version: string;

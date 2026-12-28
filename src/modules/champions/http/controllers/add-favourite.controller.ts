@@ -1,9 +1,8 @@
 import { Controller, HttpCode, Param, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
-import { AppErrorException } from '../../../../http/app-error.exception';
-import { type AuthenticatedUser, CurrentUser } from '../../../../http/auth/current-user.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { AddFavouriteHandler } from '../../application/commands/add-favourite.handler';
+import { type AuthenticatedUser, CurrentUser } from '#/http/auth/current-user.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { AddFavouriteHandler } from '#/modules/champions/application/commands/add-favourite.handler';
 
 @ApiTags('favourites')
 @ApiBearerAuth()
@@ -17,7 +16,6 @@ export class AddFavouriteController {
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'The champion does not exist')
   async add(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    const result = await this.addFavourite.execute({ userId: user.userId, championId: id });
-    if (!result.ok) throw new AppErrorException(result.error);
+    await this.addFavourite.execute({ userId: user.userId, championId: id });
   }
 }

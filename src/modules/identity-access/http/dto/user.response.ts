@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { USER_ROLES } from '../../domain/user-role';
+import { USER_ROLES } from '#/modules/identity-access/domain/user-role';
 
 export class UserResponse extends createZodDto(
   z.object({

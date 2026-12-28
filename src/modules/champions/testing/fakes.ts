@@ -1,11 +1,18 @@
-import type { AppError } from '../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../building-blocks/domain/result';
-import type { Catalog, CatalogRepository } from '../application/ports/catalog.repository';
-import type { CatalogSource, PublishedCatalog } from '../application/ports/catalog-source';
-import type { Favourite, FavouriteRepository } from '../application/ports/favourite.repository';
-import type { Champion } from '../domain/champion';
-import { championNotFound } from '../domain/errors';
-import type { PublishedItem } from '../domain/item';
+import type {
+  Catalog,
+  CatalogRepository,
+} from '#/modules/champions/application/ports/catalog.repository';
+import type {
+  CatalogSource,
+  PublishedCatalog,
+} from '#/modules/champions/application/ports/catalog-source';
+import type {
+  Favourite,
+  FavouriteRepository,
+} from '#/modules/champions/application/ports/favourite.repository';
+import type { Champion } from '#/modules/champions/domain/champion';
+import { ChampionNotFoundError } from '#/modules/champions/domain/errors';
+import type { PublishedItem } from '#/modules/champions/domain/item';
 
 export const champion: Champion = {
   id: 'Ahri',
@@ -45,18 +52,21 @@ export const minimumItems: PublishedItem[] = [
   ...[3031, 3032, 3033, 3034, 3035].map((id) => publishedItem(id)),
 ];
 
+/** An error in place of a value makes that step fail. */
 export class FakeCatalogSource implements CatalogSource {
-  version: Result<string, AppError> = ok('2.0.0');
-  catalog: Result<PublishedCatalog, AppError> = ok({ champions: [champion], items: minimumItems });
+  version: string | Error = '2.0.0';
+  catalog: PublishedCatalog | Error = { champions: [champion], items: minimumItems };
   downloads = 0;
 
-  latestVersion(): Promise<Result<string, AppError>> {
-    return Promise.resolve(this.version);
+  latestVersion(): Promise<string> {
+    const { version } = this;
+    return version instanceof Error ? Promise.reject(version) : Promise.resolve(version);
   }
 
-  download(): Promise<Result<PublishedCatalog, AppError>> {
+  download(): Promise<PublishedCatalog> {
     this.downloads += 1;
-    return Promise.resolve(this.catalog);
+    const { catalog } = this;
+    return catalog instanceof Error ? Promise.reject(catalog) : Promise.resolve(catalog);
   }
 }
 
@@ -87,10 +97,12 @@ export class InMemoryFavourites implements FavouriteRepository {
   champions = new Set([champion.id]);
   saved: Favourite[] = [];
 
-  add(favourite: Favourite): Promise<Result<void, AppError>> {
-    if (!this.champions.has(favourite.championId)) return Promise.resolve(err(championNotFound));
+  add(favourite: Favourite): Promise<void> {
+    if (!this.champions.has(favourite.championId)) {
+      return Promise.reject(new ChampionNotFoundError());
+    }
     if (!this.find(favourite.userId, favourite.championId)) this.saved.push(favourite);
-    return Promise.resolve(ok(undefined));
+    return Promise.resolve();
   }
 
   remove(userId: string, championId: string): Promise<void> {

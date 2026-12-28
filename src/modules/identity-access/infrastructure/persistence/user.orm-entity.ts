@@ -1,5 +1,5 @@
 import { EntitySchema } from 'typeorm';
-import type { UserState } from '../../domain/user';
+import type { UserState } from '#/modules/identity-access/domain/user';
 
 export const userSchema = new EntitySchema<UserState>({
   name: 'User',

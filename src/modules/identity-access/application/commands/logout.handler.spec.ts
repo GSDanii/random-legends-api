@@ -1,4 +1,4 @@
-import { authFixture, credentials } from '../../testing/setup';
+import { authFixture, credentials } from '#/modules/identity-access/testing/setup';
 import { LogoutHandler } from './logout.handler';
 
 describe('LogoutHandler', () => {

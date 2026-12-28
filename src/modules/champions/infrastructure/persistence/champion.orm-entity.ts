@@ -1,5 +1,5 @@
 import { EntitySchema } from 'typeorm';
-import type { Champion } from '../../domain/champion';
+import type { Champion } from '#/modules/champions/domain/champion';
 
 export type ChampionRecord = Omit<Champion, 'skins'>;
 

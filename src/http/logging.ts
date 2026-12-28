@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Params } from 'nestjs-pino';
-import type { Env } from '../config/env';
+import type { Env } from '#/config/env';
 
 const SENSITIVE_KEYS = ['authorization', 'cookie', 'password', 'accessToken', 'refreshToken'];
 

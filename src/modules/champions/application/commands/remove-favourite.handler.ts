@@ -1,6 +1,6 @@
-import type { CommandHandler } from '../../../../building-blocks/application/command-handler';
-import { isChampionId } from '../../domain/champion';
-import type { FavouriteRepository } from '../ports/favourite.repository';
+import type { CommandHandler } from '#/building-blocks/application/command-handler';
+import { isChampionId } from '#/modules/champions/domain/champion';
+import type { FavouriteRepository } from '#/modules/champions/application/ports/favourite.repository';
 
 export interface RemoveFavouriteCommand {
   readonly userId: string;

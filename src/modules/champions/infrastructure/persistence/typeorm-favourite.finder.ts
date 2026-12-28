@@ -1,7 +1,10 @@
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { ChampionPage } from '../../application/ports/champion.finder';
-import type { FavouriteFilter, FavouriteFinder } from '../../application/ports/favourite.finder';
-import type { DataDragonUrls } from '../data-dragon/data-dragon-urls';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type { ChampionPage } from '#/modules/champions/application/ports/champion.finder';
+import type {
+  FavouriteFilter,
+  FavouriteFinder,
+} from '#/modules/champions/application/ports/favourite.finder';
+import type { DataDragonUrls } from '#/modules/champions/infrastructure/data-dragon/data-dragon-urls';
 import { toSummary, type VersionedSummaryRow } from './champion-summary';
 
 export class TypeOrmFavouriteFinder implements FavouriteFinder {

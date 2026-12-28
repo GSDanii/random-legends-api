@@ -1,8 +1,8 @@
 import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
-import { ApiProblemResponse } from '../problem-details';
-import { Public } from '../auth/public.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { Public } from '#/http/auth/public.decorator';
 import { healthSchema } from './health.schema';
 
 @ApiTags('health')

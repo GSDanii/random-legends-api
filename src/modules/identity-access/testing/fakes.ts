@@ -1,17 +1,24 @@
-import type { Clock } from '../../../building-blocks/application/clock';
-import type { UnitOfWork } from '../../../building-blocks/application/unit-of-work';
-import type { AppError } from '../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../building-blocks/domain/result';
-import type { AccessTokenClaims, AccessTokenIssuer } from '../application/ports/access-token';
-import type { CurrentUser, CurrentUserFinder } from '../application/ports/current-user.finder';
-import type { PasswordHasher } from '../application/ports/password-hasher';
-import type { RefreshTokenGenerator } from '../application/ports/refresh-token-generator';
-import type { SessionRepository } from '../application/ports/session.repository';
-import type { UserRepository } from '../application/ports/user.repository';
-import { emailTaken, usernameTaken } from '../domain/errors';
-import { RefreshToken, type RefreshTokenState } from '../domain/refresh-token';
-import { Session, type SessionState } from '../domain/session';
-import { User, type UserState } from '../domain/user';
+import type { Clock } from '#/building-blocks/application/clock';
+import type { UnitOfWork } from '#/building-blocks/application/unit-of-work';
+import type {
+  AccessTokenClaims,
+  AccessTokenIssuer,
+} from '#/modules/identity-access/application/ports/access-token';
+import type {
+  CurrentUser,
+  CurrentUserFinder,
+} from '#/modules/identity-access/application/ports/current-user.finder';
+import type { PasswordHasher } from '#/modules/identity-access/application/ports/password-hasher';
+import type { RefreshTokenGenerator } from '#/modules/identity-access/application/ports/refresh-token-generator';
+import type { SessionRepository } from '#/modules/identity-access/application/ports/session.repository';
+import type { UserRepository } from '#/modules/identity-access/application/ports/user.repository';
+import { EmailTakenError, UsernameTakenError } from '#/modules/identity-access/domain/errors';
+import {
+  RefreshToken,
+  type RefreshTokenState,
+} from '#/modules/identity-access/domain/refresh-token';
+import { Session, type SessionState } from '#/modules/identity-access/domain/session';
+import { User, type UserState } from '#/modules/identity-access/domain/user';
 
 export class InMemoryStore {
   users = new Map<string, UserState>();
@@ -27,31 +34,34 @@ export class InMemoryStore {
   }
 }
 
-/** Discards the writes of a failed result, as the real transaction does. */
+/** Discards the writes of work that throws, as the real transaction does. */
 export class InMemoryUnitOfWork implements UnitOfWork {
   constructor(private readonly store: InMemoryStore) {}
 
-  async run<T, E>(work: () => Promise<Result<T, E>>): Promise<Result<T, E>> {
+  async run<T>(work: () => Promise<T>): Promise<T> {
     const rollback = this.store.snapshot();
-    const result = await work();
-    if (!result.ok) rollback();
-    return result;
+    try {
+      return await work();
+    } catch (error) {
+      rollback();
+      throw error;
+    }
   }
 }
 
 export class InMemoryUsers implements UserRepository {
   constructor(private readonly store: InMemoryStore) {}
 
-  add(user: User): Promise<Result<void, AppError>> {
+  add(user: User): Promise<void> {
     const state = user.toState();
     for (const other of this.store.users.values()) {
-      if (other.email === state.email) return Promise.resolve(err(emailTaken));
+      if (other.email === state.email) return Promise.reject(new EmailTakenError());
       if (other.username.toLowerCase() === state.username.toLowerCase()) {
-        return Promise.resolve(err(usernameTaken));
+        return Promise.reject(new UsernameTakenError());
       }
     }
     this.store.users.set(state.id, state);
-    return Promise.resolve(ok(undefined));
+    return Promise.resolve();
   }
 
   findByEmail(email: string): Promise<User | undefined> {

@@ -2,10 +2,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/app';
+import { syncOutcome } from './support/catalog';
 import { FakeDataDragon } from './support/data-dragon';
 import { withNewVersionAfterEachQuery } from './support/database';
-import { parseSyncEnv } from '../src/config/env';
-import { syncCatalog } from '../src/modules/champions/sync-catalog';
+import { parseSyncEnv } from '#/config/env';
 
 describe('Champions', () => {
   const dataDragon = new FakeDataDragon();
@@ -39,7 +39,7 @@ describe('Champions', () => {
   describe('with a synced catalog', () => {
     beforeAll(async () => {
       const env = parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl });
-      await expect(syncCatalog(env)).resolves.toMatchObject({ ok: true });
+      await expect(syncOutcome(env)).resolves.toMatchObject({ ok: true });
     });
 
     it('lists summaries sorted by name', async () => {

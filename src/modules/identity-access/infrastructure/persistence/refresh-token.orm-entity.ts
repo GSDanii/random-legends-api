@@ -1,5 +1,5 @@
 import { EntitySchema } from 'typeorm';
-import type { RefreshTokenState } from '../../domain/refresh-token';
+import type { RefreshTokenState } from '#/modules/identity-access/domain/refresh-token';
 
 export const refreshTokenSchema = new EntitySchema<RefreshTokenState>({
   name: 'RefreshToken',

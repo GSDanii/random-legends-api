@@ -1,8 +1,8 @@
 import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser, CurrentUser } from '../../../../http/auth/current-user.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { LogoutHandler } from '../../application/commands/logout.handler';
+import { type AuthenticatedUser, CurrentUser } from '#/http/auth/current-user.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { LogoutHandler } from '#/modules/identity-access/application/commands/logout.handler';
 
 @ApiTags('auth')
 @ApiBearerAuth()

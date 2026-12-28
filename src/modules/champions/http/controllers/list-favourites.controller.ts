@@ -1,10 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser, CurrentUser } from '../../../../http/auth/current-user.decorator';
-import { ApiProblemResponse } from '../../../../http/problem-details';
-import { ListFavouritesHandler } from '../../application/queries/list-favourites.handler';
-import { ChampionPageResponse } from '../dto/champion.response';
-import { ListFavouritesDto } from '../dto/list-favourites.dto';
+import { type AuthenticatedUser, CurrentUser } from '#/http/auth/current-user.decorator';
+import { ApiProblemResponse } from '#/http/problem-details';
+import { ListFavouritesHandler } from '#/modules/champions/application/queries/list-favourites.handler';
+import { ChampionPageResponse } from '#/modules/champions/http/dto/champion.response';
+import { ListFavouritesDto } from '#/modules/champions/http/dto/list-favourites.dto';
 
 @ApiTags('favourites')
 @ApiBearerAuth()

@@ -1,20 +1,20 @@
-import type { QueryHandler } from '../../../../building-blocks/application/query-handler';
-import { type AppError, unauthenticated } from '../../../../building-blocks/domain/app-error';
-import { err, ok, type Result } from '../../../../building-blocks/domain/result';
-import type { CurrentUser, CurrentUserFinder } from '../ports/current-user.finder';
+import type { QueryHandler } from '#/building-blocks/application/query-handler';
+import { UnauthenticatedError } from '#/building-blocks/domain/app-error';
+import type {
+  CurrentUser,
+  CurrentUserFinder,
+} from '#/modules/identity-access/application/ports/current-user.finder';
 
 export interface GetCurrentUserQuery {
   readonly userId: string;
 }
 
-export class GetCurrentUserHandler implements QueryHandler<
-  GetCurrentUserQuery,
-  Result<CurrentUser, AppError>
-> {
+export class GetCurrentUserHandler implements QueryHandler<GetCurrentUserQuery, CurrentUser> {
   constructor(private readonly users: CurrentUserFinder) {}
 
-  async execute({ userId }: GetCurrentUserQuery): Promise<Result<CurrentUser, AppError>> {
+  async execute({ userId }: GetCurrentUserQuery): Promise<CurrentUser> {
     const user = await this.users.findById(userId);
-    return user ? ok(user) : err(unauthenticated);
+    if (!user) throw new UnauthenticatedError();
+    return user;
   }
 }

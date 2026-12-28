@@ -1,6 +1,9 @@
 import { In } from 'typeorm';
-import type { TypeOrmUnitOfWork } from '../../../../building-blocks/infrastructure/typeorm-unit-of-work';
-import type { Catalog, CatalogRepository } from '../../application/ports/catalog.repository';
+import type { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
+import type {
+  Catalog,
+  CatalogRepository,
+} from '#/modules/champions/application/ports/catalog.repository';
 import { catalogSyncSchema } from './catalog-sync.orm-entity';
 import { championSchema } from './champion.orm-entity';
 import { championSkinSchema } from './champion-skin.orm-entity';
