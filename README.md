@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml/badge.svg)](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml)
 
-A League of Legends REST API: a searchable catalogue of champions, random builds and favourites, behind
-its own authentication. Built with TypeScript, NestJS, PostgreSQL and TypeORM.
+A League of Legends REST API: a searchable catalogue of champions, random builds, favourites, and a
+community where players share and discuss builds. Built with TypeScript, NestJS, PostgreSQL and TypeORM.
 
 It is a personal project that rebuilds an old Express and MongoDB back end from scratch, with explicit
 architecture boundaries and tests against a real database.
@@ -63,21 +63,29 @@ A random build is one champion, one pair of boots and five different legendary i
 
 Paths are relative to `/api/v1`, except the health checks.
 
-| Method | Path                                | Access | Purpose                                                |
-| ------ | ----------------------------------- | ------ | ------------------------------------------------------ |
-| POST   | `/auth/register`                    | public | Create a user                                          |
-| POST   | `/auth/login`                       | public | Open a session                                         |
-| POST   | `/auth/refresh`                     | public | Rotate the pair of tokens                              |
-| POST   | `/auth/logout`                      | token  | Revoke the session                                     |
-| GET    | `/users/me`                         | token  | Current user                                           |
-| GET    | `/champions`                        | public | List by `tag` and `search`, with `page` and `pageSize` |
-| GET    | `/champions/:id`                    | public | Lore, stats, tips and skins                            |
-| GET    | `/random-build`                     | public | Random champion, boots and items; optional `tag`       |
-| GET    | `/users/me/favourite-champions`     | token  | Favourites, newest first                               |
-| PUT    | `/users/me/favourite-champions/:id` | token  | Add a favourite                                        |
-| DELETE | `/users/me/favourite-champions/:id` | token  | Remove a favourite                                     |
-| GET    | `/health/live`                      | public | The process is running                                 |
-| GET    | `/health/ready`                     | public | The database answers (503 if not)                      |
+| Method | Path                                | Access          | Purpose                                                  |
+| ------ | ----------------------------------- | --------------- | -------------------------------------------------------- |
+| POST   | `/auth/register`                    | public          | Create a user                                            |
+| POST   | `/auth/login`                       | public          | Open a session                                           |
+| POST   | `/auth/refresh`                     | public          | Rotate the pair of tokens                                |
+| POST   | `/auth/logout`                      | token           | Revoke the session                                       |
+| GET    | `/users/me`                         | token           | Current user                                             |
+| GET    | `/champions`                        | public          | List by `tag` and `search`, with `page` and `pageSize`   |
+| GET    | `/champions/:id`                    | public          | Lore, stats, tips and skins                              |
+| GET    | `/random-build`                     | public          | Random champion, boots and items; optional `tag`         |
+| GET    | `/users/me/favourite-champions`     | token           | Favourites, newest first                                 |
+| PUT    | `/users/me/favourite-champions/:id` | token           | Add a favourite                                          |
+| DELETE | `/users/me/favourite-champions/:id` | token           | Remove a favourite                                       |
+| GET    | `/posts`                            | public          | Newest first, by `championId`, with `cursor` and `limit` |
+| GET    | `/posts/:id`                        | public          | One post, with its build                                 |
+| POST   | `/posts`                            | token           | Publish a post, with or without a build                  |
+| PUT    | `/posts/:id`                        | author          | Replace its content                                      |
+| DELETE | `/posts/:id`                        | author or admin | Delete it with its comments                              |
+| GET    | `/posts/:id/comments`               | public          | Oldest first, with `cursor` and `limit`                  |
+| POST   | `/posts/:id/comments`               | token           | Comment on a post                                        |
+| DELETE | `/comments/:id`                     | author or admin | Delete a comment                                         |
+| GET    | `/health/live`                      | public          | The process is running                                   |
+| GET    | `/health/ready`                     | public          | The database answers (503 if not)                        |
 
 Errors are [problem documents](https://www.rfc-editor.org/rfc/rfc9457) with a stable `code`:
 
@@ -103,8 +111,9 @@ flowchart LR
   application --> domain["Domain<br/>rules, value objects, errors"]
 ```
 
-Domain and application code import no framework or library, and one module does not import another.
-[ESLint enforces both](eslint.config.mjs), locally and in CI.
+Domain and application code import no framework or library. A module can only import the small contracts
+another one publishes, and only from its infrastructure: that is how a post gets the name of its author
+without reading the users table. [ESLint enforces both rules](eslint.config.mjs), locally and in CI.
 
 - **Writes** go `Command -> Handler -> Repository`, through an aggregate where there are rules to protect.
 - **Reads** go `Query -> Handler -> Finder` and return exactly what the endpoint shows.
@@ -124,6 +133,7 @@ src/
   modules/
     identity-access/ users, sessions and tokens
     champions/       catalogue, random builds and favourites
+    community/       posts, comments and who can change them
       domain/  application/  http/  infrastructure/
 ```
 
@@ -136,17 +146,25 @@ erDiagram
   users ||--o{ favourite_champions : marks
   champions ||--o{ favourite_champions : "is marked in"
   champions ||--o{ champion_skins : has
+  users ||--o{ posts : writes
+  champions |o--o{ posts : "is built in"
+  posts ||--o{ post_items : lists
+  items ||--o{ post_items : "is used in"
+  posts ||--o{ comments : receives
+  users ||--o{ comments : writes
 ```
 
-Two more tables stand alone: `items`, and `catalog_sync`, a single row with the synchronised version.
+One more table stands alone: `catalog_sync`, a single row with the synchronised version.
 The schema only changes through [migrations](src/database/migrations).
 
 ## Decisions and trade-offs
 
 ### General
 
-- **Expected failures are values.** Handlers return a `Result`, and [one filter](src/http/problem-details.filter.ts)
-  maps it to HTTP. A failed result rolls its transaction back.
+- **Handlers throw, controllers do not handle errors.** Each expected failure is a class with a stable
+  code, thrown by the handler or the domain, and [one filter](src/http/problem-details.filter.ts) turns it
+  into HTTP. Any error rolls its transaction back. The cost: a signature does not say what it can throw,
+  so the e2e tests cover every failure.
 - **Zod checks the shape, the domain checks the rules.** Requests reject unknown fields.
 - **Few abstractions on purpose.** There is no event bus or CQRS library, and the catalogue has no
   aggregates: it is reference data with no rules of its own to protect.
@@ -178,6 +196,20 @@ The schema only changes through [migrations](src/database/migrations).
   one place.
 - **No index on search or tag.** With fewer than 200 champions, reading the table is cheaper.
 - **Favourites use `PUT` and `DELETE`**, so repeating a request changes nothing.
+
+### Community
+
+- **Permissions are a domain rule.** The [post](src/modules/community/domain/post.ts) decides who can edit
+  or delete it; the guard only says who is asking. Administrators can delete, never rewrite.
+- **There is no endpoint to become an administrator**, only a command (`docker compose run --rm promote
+<email>`). The role travels in the access token, so a change takes up to 15 minutes to apply.
+- **Cursors for posts, pages for champions.** New posts arrive while someone reads, and numbered pages
+  would repeat some. The cost is having no total and no jump to page 7.
+- **A build stores ids, not content.** It must exist in the catalogue, and is shown with current names
+  and images.
+- **The last edit wins.** Only the author can edit, so a version check would add little.
+- **Text is stored as written.** Escaping belongs to whoever renders it.
+- **There is no limit on how much a user can publish.** A public deployment would need one.
 
 ## Tests
 
@@ -228,7 +260,7 @@ The environment is validated at startup: a missing or invalid variable stops the
 
 - [x] Base, identity and access
 - [x] Champions: catalogue, random builds and favourites
-- [ ] Community: posts and comments with authorship and permissions
+- [x] Community: posts and comments with authorship and permissions
 - [ ] Players: linked Riot ID, league, recent matches and weekly champion rotation
 
 ## Disclaimer
