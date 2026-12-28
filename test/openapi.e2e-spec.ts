@@ -55,6 +55,17 @@ describe('OpenAPI document', () => {
       '/api/v1/users/me/riot-account/matches',
       ['200', '400', '401', '404', '409', '429', '503'],
     ],
+    ['get', '/api/v1/users/me/riot-account/matches/{matchId}', ['200', '401', '404', '429', '503']],
+    [
+      'get',
+      '/api/v1/users/me/riot-account/matches/{matchId}/participants/{number}',
+      ['200', '401', '404', '429', '503'],
+    ],
+    [
+      'get',
+      '/api/v1/users/me/riot-account/matches/{matchId}/participants/{number}/matches',
+      ['200', '400', '401', '404', '429', '503'],
+    ],
     ['get', '/api/v1/posts', ['200', '400']],
     ['post', '/api/v1/posts', ['201', '400', '401']],
     ['get', '/api/v1/posts/{id}', ['200', '404']],

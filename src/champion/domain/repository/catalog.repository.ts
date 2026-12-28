@@ -25,6 +25,13 @@ export interface CatalogEntries {
   readonly items: ReadonlyMap<number, CatalogEntry<number>>;
 }
 
+// The catalogue only keeps the items of a build, but Riot has a picture of every one.
+export interface ItemPicture {
+  readonly id: number;
+  readonly name: string | null;
+  readonly imageUrl: string | null;
+}
+
 export abstract class CatalogRepository {
   abstract getVersion(): Promise<string | null>;
   abstract getBuildPool(tag?: ChampionTag): Promise<BuildPool>;
@@ -35,4 +42,5 @@ export abstract class CatalogRepository {
     championIds: readonly string[],
     itemIds: readonly number[],
   ): Promise<CatalogEntries>;
+  abstract getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, ItemPicture>>;
 }

@@ -1,6 +1,7 @@
 import type {
   CatalogEntries,
   CatalogRepository,
+  ItemPicture,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 
@@ -16,5 +17,9 @@ export class CatalogGetter {
 
   async getChampionsByKeys(keys: readonly number[]): Promise<ReadonlyMap<number, ChampionSummary>> {
     return await this.catalog.getChampionsByKeys(keys);
+  }
+
+  async getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, ItemPicture>> {
+    return await this.catalog.getItemPictures(ids);
   }
 }

@@ -6,6 +6,11 @@ import { Comment } from '#community/domain/entity/comment.entity';
 import type { PostRecord } from '#community/domain/repository/post.repository';
 import type { Actor } from '#community/domain/value-object/actor.value-object';
 import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
+import {
+  FinishedMatch,
+  type FinishedMatchProps,
+  type MatchParticipant,
+} from '#player/domain/value-object/finished-match.value-object';
 import { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
 import { Session } from '#user/domain/entity/session.entity';
@@ -141,6 +146,53 @@ export const getARiotAccount = (): RiotAccount =>
     tagLine: 'KR1',
     platform: RiotPlatform.Euw1,
     now: new Date('2026-01-01T00:00:00.000Z'),
+  });
+
+export const getAParticipant = (overrides: Partial<MatchParticipant> = {}): MatchParticipant => ({
+  number: 1,
+  puuid: 'puuid-1',
+  team: 100,
+  riotId: {
+    gameName: 'Faker',
+    tagLine: 'KR1',
+  },
+  championKey: 103,
+  position: 'MIDDLE',
+  win: true,
+  remake: false,
+  kills: 1,
+  deaths: 2,
+  assists: 3,
+  minions: 150,
+  itemIds: [1001],
+  ...overrides,
+});
+
+export const getAFinishedMatch = (overrides: Partial<FinishedMatchProps> = {}): FinishedMatch =>
+  FinishedMatch.create({
+    id: 'EUW1_1',
+    queueId: 420,
+    durationSeconds: 1800,
+    startedAt: new Date('2026-01-01T00:00:00.000Z'),
+    participants: [
+      getAParticipant(),
+      getAParticipant({
+        number: 2,
+        puuid: 'puuid-2',
+        team: 200,
+        riotId: {
+          gameName: 'Rival',
+          tagLine: 'EUW',
+        },
+        win: false,
+      }),
+      getAParticipant({
+        number: 3,
+        puuid: 'puuid-3',
+        riotId: null,
+      }),
+    ],
+    ...overrides,
   });
 
 export const getAPlayedMatch = (id: string, overrides: Partial<PlayedMatch> = {}): PlayedMatch => ({

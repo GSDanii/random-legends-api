@@ -45,6 +45,9 @@ const participant = (puuid: string, overrides: object = {}) => ({
   item4: 0,
   item5: 0,
   item6: 3340,
+  teamId: 100,
+  riotIdGameName: `Name of ${puuid}`,
+  riotIdTagline: 'EUW',
   summonerName: 'ignored',
   ...overrides,
 });
@@ -527,7 +530,11 @@ describe('Player', () => {
             deaths: 2,
             assists: 9,
             minions: 192,
-            itemIds: [3089, 1001, 3340],
+            items: [3089, 1001, 3340].map((id) => ({
+              id,
+              name: null,
+              imageUrl: `${baseUrl}/cdn/1.0.0/img/item/${id}.png`,
+            })),
             durationSeconds: 1800,
             startedAt: '2026-12-01T10:00:00.000Z',
           },
@@ -676,7 +683,16 @@ describe('Player', () => {
     });
 
     it('leaves out custom games and matches that are gone or are of others', async () => {
-      riotHasMatches('custom', 'gone', 'foreign', 'M1');
+      riotHasMatches('custom', 'own-queue', 'gone', 'foreign', 'M1');
+      riot.reply(
+        matchPath('own-queue'),
+        match('own-queue', {
+          info: {
+            queueId: 3100,
+            gameType: 'CUSTOM_GAME',
+          },
+        }),
+      );
       riot.reply(matchPath('custom'), match('custom', { info: { queueId: 0 } }));
       riot.reply(matchPath('gone'), { status: 404 });
       riot.reply(matchPath('foreign'), match('foreign', { puuid: 'not-the-player' }));
@@ -746,7 +762,261 @@ describe('Player', () => {
     });
   });
 
-  it.each([LEAGUE, MATCHES])('answers 404 to %s without an account', async (path) => {
+  describe('a match and its players', () => {
+    const ID = 'EUW1_1';
+    const DETAIL = `${MATCHES}/${ID}`;
+    const RIVAL = `${DETAIL}/participants/2`;
+    const RIVAL_PUUID = 'rival-puuid';
+    const rivalIds = idsPath(RIVAL_PUUID);
+
+    beforeEach(async () => {
+      await linked();
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: {
+            participants: [
+              participant(PUUID, { roleBoundItem: 3006 }),
+              participant(RIVAL_PUUID, {
+                teamId: 200,
+                win: false,
+              }),
+              participant('hidden-puuid', {
+                riotIdGameName: '',
+                riotIdTagline: '',
+              }),
+              participant('BOT', { teamId: 200 }),
+            ],
+          },
+        }),
+      );
+    });
+
+    it('shows everyone who played, and hides whom the game hides', async () => {
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({
+        id: ID,
+        queueId: 420,
+        durationSeconds: 1800,
+        startedAt: '2026-12-01T10:00:00.000Z',
+        participants: [
+          {
+            number: 1,
+            team: 100,
+            isYou: true,
+            riotId: {
+              gameName: `Name of ${PUUID}`,
+              tagLine: 'EUW',
+            },
+            champion: { id: 'Ahri' },
+            items: [
+              { id: 3089 },
+              { id: 1001 },
+              {
+                id: 3006,
+                name: 'Greaves',
+              },
+              {
+                id: 3340,
+                name: null,
+              },
+            ],
+          },
+          {
+            number: 2,
+            team: 200,
+            isYou: false,
+            win: false,
+          },
+          {
+            number: 3,
+            riotId: null,
+          },
+          {
+            number: 4,
+            riotId: null,
+          },
+        ],
+      });
+      expect(JSON.stringify(response.body)).not.toMatch(/"puuid"|hidden-puuid/);
+      await expect(savedIds()).resolves.toEqual([]);
+    });
+
+    it('tells the teams of Arena apart', async () => {
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: { queueId: 1700 },
+          player: { playerSubteamId: 5 },
+        }),
+      );
+
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({ participants: [{ team: 100 }, { team: 5 }] });
+    });
+
+    it('downloads a match once in ten minutes', async () => {
+      await get(DETAIL).expect(200);
+      await get(DETAIL).expect(200);
+      expect(paths()).toEqual([matchPath(ID)]);
+
+      pass(600);
+      await get(DETAIL).expect(200);
+      expect(paths()).toHaveLength(2);
+    });
+
+    it.each<[string, RiotReply]>([
+      ['does not exist', { status: 404 }],
+      ['is a custom game', match(ID, { info: { queueId: 0 } })],
+      [
+        'is a custom game with its own queue',
+        match(ID, {
+          info: {
+            queueId: 3100,
+            gameType: 'CUSTOM_GAME',
+          },
+        }),
+      ],
+      ['was played by others', match(ID, { puuid: 'not-the-player' })],
+    ])('answers the same 404 when the match %s', async (_case, reply) => {
+      riot.reply(matchPath(ID), reply);
+
+      for (const path of [DETAIL, RIVAL, `${RIVAL}/matches`]) {
+        const response = await get(path).expect(404);
+        expect(response.body).toMatchObject({ code: 'match_not_found' });
+      }
+    });
+
+    it('finds a match that Riot was not ready to serve', async () => {
+      riot.reply(matchPath(ID), { status: 404 }, match(ID));
+
+      await get(DETAIL).expect(404);
+      await get(DETAIL).expect(200);
+    });
+
+    it('asks for the rank where the match was played', async () => {
+      riotHasPlayer(PUUID, NAME, 'eun1');
+      await link({ platform: 'eun1' }).expect(204);
+      riot.reply(leaguePath(RIVAL_PUUID), { body: [entry('RANKED_SOLO_5x5')] });
+
+      const response = await get(RIVAL).expect(200);
+
+      expect(response.body).toMatchObject({ league: [{ tier: 'GOLD' }] });
+    });
+
+    it('does not send Riot an id that cannot be a match', async () => {
+      const response = await get(`${MATCHES}/${encodeURIComponent('../x')}`).expect(404);
+
+      expect(response.body).toMatchObject({ code: 'match_not_found' });
+      expect(riot.requests).toEqual([]);
+    });
+
+    it('stops showing it when another account is linked', async () => {
+      await get(DETAIL).expect(200);
+      riotHasPlayer('other-puuid', 'Other');
+      await link({ gameName: 'Other' }).expect(204);
+
+      await get(DETAIL).expect(404);
+    });
+
+    it('shows the rank of a rival', async () => {
+      riot.reply(leaguePath(RIVAL_PUUID), { body: [entry('RANKED_SOLO_5x5')] });
+
+      const response = await get(RIVAL).expect(200);
+
+      expect(response.body).toEqual({
+        riotId: {
+          gameName: `Name of ${RIVAL_PUUID}`,
+          tagLine: 'EUW',
+        },
+        league: [
+          {
+            queue: 'SOLO',
+            tier: 'GOLD',
+            division: 'II',
+            points: 40,
+            wins: 10,
+            losses: 8,
+          },
+        ],
+      });
+    });
+
+    it('shows the matches of a rival without saving them', async () => {
+      riot.reply(rivalIds, { body: ['R1', 'custom'] });
+      riot.reply(
+        matchPath('R1'),
+        match('R1', {
+          puuid: RIVAL_PUUID,
+          player: { kills: 21 },
+        }),
+      );
+      riot.reply(
+        matchPath('custom'),
+        match('custom', {
+          puuid: RIVAL_PUUID,
+          info: { queueId: 0 },
+        }),
+      );
+
+      const response = await get(`${RIVAL}/matches`).expect(200);
+
+      expect(response.body).toMatchObject({
+        items: [
+          {
+            id: 'R1',
+            kills: 21,
+          },
+        ],
+        page: 1,
+        pageSize: 5,
+      });
+      expect(idsOf(response)).toEqual(['R1']);
+      expect(JSON.stringify(response.body)).not.toContain('puuid');
+      await expect(savedIds()).resolves.toEqual([]);
+    });
+
+    it.each([
+      ['hidden', 3],
+      ['a bot', 4],
+      ['missing', 5],
+      ['not a number', 'x'],
+    ])('answers 404 to a player that is %s', async (_case, number) => {
+      for (const path of ['', '/matches']) {
+        const response = await get(`${DETAIL}/participants/${number}${path}`).expect(404);
+        expect(response.body).toMatchObject({ code: 'participant_not_found' });
+      }
+      expect(paths()).toEqual([matchPath(ID)]);
+    });
+
+    it('rejects a page of a rival that is not valid', async () => {
+      await get(`${RIVAL}/matches?pageSize=11`).expect(400);
+
+      expect(riot.requests).toEqual([]);
+    });
+
+    it('answers 503 when Riot fails', async () => {
+      riot.reply(leaguePath(RIVAL_PUUID), { status: 403 });
+      riot.reply(rivalIds, { status: 403 });
+
+      await get(RIVAL).expect(503);
+      await get(`${RIVAL}/matches`).expect(503);
+    });
+
+    it.each([DETAIL, RIVAL, `${RIVAL}/matches`])('needs a token for %s', async (path) => {
+      await server().get(path).expect(401);
+    });
+  });
+
+  it.each([
+    LEAGUE,
+    MATCHES,
+    `${MATCHES}/EUW1_1`,
+    `${MATCHES}/EUW1_1/participants/2`,
+    `${MATCHES}/EUW1_1/participants/2/matches`,
+  ])('answers 404 to %s without an account', async (path) => {
     const response = await get(path).expect(404);
 
     expect(response.body).toMatchObject({ code: 'riot_account_not_linked' });
@@ -787,6 +1057,9 @@ describe('Player', () => {
       ['linking', () => link()],
       ['the league', () => get(LEAGUE)],
       ['the matches', () => get(MATCHES)],
+      ['a match', () => get(`${MATCHES}/EUW1_1`)],
+      ['a rival', () => get(`${MATCHES}/EUW1_1/participants/2`)],
+      ['the matches of a rival', () => get(`${MATCHES}/EUW1_1/participants/2/matches`)],
     ])('limits %s', async (_case, send) => {
       await send();
 

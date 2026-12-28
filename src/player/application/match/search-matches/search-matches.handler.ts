@@ -1,29 +1,22 @@
-import type { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
+import type {
+  MatchView,
+  MatchViewBuilder,
+} from '#player/application/match/match-view-builder.service';
 import { PlayerMatch } from '#player/domain/entity/player-match.entity';
 import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import type { PlayerMatchRepository } from '#player/domain/repository/player-match.repository';
 import type { RiotPlayerRepository } from '#player/domain/repository/riot-player.repository';
 import type { RiotAccountGetter } from '#player/domain/service/riot-account-getter.service';
+import { isCustomGame } from '#player/domain/value-object/finished-match.value-object';
 import type { QueryHandler } from '#shared/domain/bus/query.handler';
 import type { SearchMatchesQuery } from './search-matches.query';
-
-// Riot forbids showing custom games without the player's permission.
-const CUSTOM_QUEUE_ID = 0;
-
-export interface MatchView extends Omit<PlayerMatch, 'userId' | 'puuid' | 'championKey'> {
-  readonly champion: {
-    readonly id: string;
-    readonly name: string;
-    readonly imageUrl: string;
-  } | null;
-}
 
 export class SearchMatchesHandler implements QueryHandler<SearchMatchesQuery, MatchView[]> {
   constructor(
     private readonly accounts: RiotAccountGetter,
     private readonly players: RiotPlayerRepository,
     private readonly matches: PlayerMatchRepository,
-    private readonly catalog: CatalogGetter,
+    private readonly views: MatchViewBuilder,
   ) {}
 
   async handle({ userId, type, page, pageSize }: SearchMatchesQuery): Promise<MatchView[]> {
@@ -38,38 +31,12 @@ export class SearchMatchesHandler implements QueryHandler<SearchMatchesQuery, Ma
     await Promise.allSettled(loads);
     const matches = (await Promise.all(loads)).filter((match) => match !== null);
 
-    const champions = await this.catalog.getChampionsByKeys(
-      matches.map((match) => match.championKey),
-    );
-    return matches.map((match) => {
-      const champion = champions.get(match.championKey);
-      return {
-        id: match.id,
-        champion: champion
-          ? {
-              id: champion.id,
-              name: champion.name,
-              imageUrl: champion.imageUrl,
-            }
-          : null,
-        queueId: match.queueId,
-        position: match.position,
-        win: match.win,
-        remake: match.remake,
-        kills: match.kills,
-        deaths: match.deaths,
-        assists: match.assists,
-        minions: match.minions,
-        itemIds: match.itemIds,
-        durationSeconds: match.durationSeconds,
-        startedAt: match.startedAt,
-      };
-    });
+    return await this.views.buildMatchViews(matches);
   }
 
   private async download(account: RiotAccount, matchId: string): Promise<PlayerMatch | null> {
     const played = await this.players.getMatch(account, matchId);
-    if (!played || played.queueId === CUSTOM_QUEUE_ID) return null;
+    if (!played || isCustomGame(played)) return null;
     const match = PlayerMatch.create(account, played);
     await this.matches.save(match);
     return match;
