@@ -8,6 +8,7 @@ import type {
   BuildPool,
   CatalogEntries,
   CatalogRepository,
+  ItemPicture,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 import type { DataDragonUrls } from '#champion/infrastructure/service/data-dragon-urls.service';
@@ -130,5 +131,22 @@ export class CatalogPostgresRepository implements CatalogRepository {
         ]),
       ),
     };
+  }
+
+  async getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, ItemPicture>> {
+    const [version, { items }] = await Promise.all([
+      this.getVersion(),
+      this.getChampionsAndItems([], ids),
+    ]);
+    return new Map(
+      ids.map((id) => [
+        id,
+        items.get(id) ?? {
+          id,
+          name: null,
+          imageUrl: version && this.urls.itemImage(version, id),
+        },
+      ]),
+    );
   }
 }

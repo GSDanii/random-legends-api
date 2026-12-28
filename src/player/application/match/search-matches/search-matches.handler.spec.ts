@@ -1,5 +1,6 @@
 import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
+import { MatchViewBuilder } from '#player/application/match/match-view-builder.service';
 import { PlayerMatch } from '#player/domain/entity/player-match.entity';
 import { MatchType } from '#player/domain/enum/match-type.enum';
 import { RiotAccountGetter } from '#player/domain/service/riot-account-getter.service';
@@ -22,6 +23,11 @@ describe('SearchMatchesHandler', () => {
     tags: [],
     imageUrl: 'a',
   };
+  const boots = {
+    id: 1001,
+    name: null,
+    imageUrl: 'b',
+  };
   let accounts: RiotAccountMockRepository;
   let players: RiotPlayerMockRepository;
   let matches: PlayerMatchMockRepository;
@@ -43,11 +49,12 @@ describe('SearchMatchesHandler', () => {
     matches.getByIds.mockResolvedValue([]);
     catalog = new CatalogMockRepository();
     catalog.getChampionsByKeys.mockResolvedValue(new Map([[103, ahri]]));
+    catalog.getItemPictures.mockResolvedValue(new Map([[1001, boots]]));
     handler = new SearchMatchesHandler(
       new RiotAccountGetter(accounts),
       players,
       matches,
-      new CatalogGetter(catalog),
+      new MatchViewBuilder(new CatalogGetter(catalog)),
     );
   });
 
@@ -70,6 +77,8 @@ describe('SearchMatchesHandler', () => {
     const found = await search();
 
     expect(found.map(({ id }) => id)).toEqual(['new', 'saved']);
+    expect(found[1]).not.toHaveProperty('puuid');
+    expect(found[1]).not.toHaveProperty('userId');
     expect(matches.getByIds).toHaveBeenCalledWith(account, ['new', 'saved']);
     expect(players.getMatch.mock.calls).toEqual([[account, 'new']]);
     expect(matches.save.mock.calls).toEqual([
@@ -107,7 +116,7 @@ describe('SearchMatchesHandler', () => {
       deaths: 2,
       assists: 3,
       minions: 150,
-      itemIds: [1001],
+      items: [boots],
       durationSeconds: 1800,
       startedAt: new Date('2026-01-01T00:00:00.000Z'),
     });

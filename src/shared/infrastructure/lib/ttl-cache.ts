@@ -19,6 +19,10 @@ export class TtlCache<T> {
     return await value;
   }
 
+  delete(key: string): void {
+    this.entries.delete(key);
+  }
+
   private store(key: string, value: Promise<T>): void {
     this.entries.delete(key);
     this.entries.set(key, { value, expiresAt: Date.now() + this.ttlMs });

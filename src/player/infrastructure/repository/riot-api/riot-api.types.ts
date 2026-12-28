@@ -28,6 +28,7 @@ export interface RiotMatchInfoDto {
   gameStartTimestamp: number;
   gameEndTimestamp?: number;
   queueId: number;
+  gameType?: string;
   participants: RiotParticipantDto[];
 }
 
@@ -49,4 +50,12 @@ export interface RiotParticipantDto {
   item4: number;
   item5: number;
   item6: number;
+  /** The slot of the role quest: the boots of a bot laner. Missing in old matches. */
+  roleBoundItem?: number;
+  teamId: number;
+  /** Only above 0 in Arena. */
+  playerSubteamId?: number;
+  /** Missing or empty when the game hides the player. */
+  riotIdGameName?: string;
+  riotIdTagline?: string;
 }

@@ -5,4 +5,5 @@ export class CatalogMockRepository implements CatalogRepository {
   getBuildPool = jest.fn();
   getChampionsAndItems = jest.fn();
   getChampionsByKeys = jest.fn();
+  getItemPictures = jest.fn();
 }

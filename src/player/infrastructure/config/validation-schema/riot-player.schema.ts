@@ -61,6 +61,11 @@ const participant = Joi.object<RiotParticipantDto, true>({
   item4: count(),
   item5: count(),
   item6: count(),
+  roleBoundItem: count().optional(),
+  teamId: count(),
+  playerSubteamId: count().optional(),
+  riotIdGameName: text().allow('').optional(),
+  riotIdTagline: text().allow('').optional(),
 }).unknown();
 
 export const riotMatchSchema = Joi.object<RiotMatchDto, true>({
@@ -70,6 +75,7 @@ export const riotMatchSchema = Joi.object<RiotMatchDto, true>({
     gameStartTimestamp: count(),
     gameEndTimestamp: count().optional(),
     queueId: count(),
+    gameType: text().allow('').optional(),
     participants: Joi.array().items(participant),
   }).unknown(),
 })

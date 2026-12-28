@@ -11,6 +11,25 @@ export class MatchChampionResponse {
   declare readonly imageUrl: string;
 }
 
+export class MatchItemResponse {
+  @ApiProperty()
+  declare readonly id: number;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'null when the catalogue does not keep the item, as with components and wards',
+  })
+  declare readonly name: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'uri',
+    nullable: true,
+  })
+  declare readonly imageUrl: string | null;
+}
+
 export class MatchResponse {
   @ApiProperty({ example: 'EUW1_7000000000' })
   declare readonly id: string;
@@ -49,8 +68,8 @@ export class MatchResponse {
   @ApiProperty()
   declare readonly minions: number;
 
-  @ApiProperty({ type: [Number] })
-  declare readonly itemIds: number[];
+  @ApiProperty({ type: [MatchItemResponse] })
+  declare readonly items: MatchItemResponse[];
 
   @ApiProperty()
   declare readonly durationSeconds: number;

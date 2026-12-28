@@ -65,35 +65,38 @@ A random build is one champion, one pair of boots and five different legendary i
 
 Paths are relative to `/api/v1`, except the health checks.
 
-| Method | Path                                | Access          | Purpose                                                  |
-| ------ | ----------------------------------- | --------------- | -------------------------------------------------------- |
-| POST   | `/auth/register`                    | public          | Create a user                                            |
-| POST   | `/auth/login`                       | public          | Open a session                                           |
-| POST   | `/auth/refresh`                     | public          | Rotate the pair of tokens                                |
-| POST   | `/auth/logout`                      | token           | Revoke the session                                       |
-| GET    | `/users/me`                         | token           | Current user                                             |
-| GET    | `/champions`                        | public          | List by `tag` and `search`, with `page` and `pageSize`   |
-| GET    | `/champions/:id`                    | public          | Lore, stats, tips and skins                              |
-| GET    | `/random-build`                     | public          | Random champion, boots and items; optional `tag`         |
-| GET    | `/champion-rotation`                | public          | This week's free champions                               |
-| GET    | `/users/me/favourite-champions`     | token           | Favourites, newest first                                 |
-| PUT    | `/users/me/favourite-champions/:id` | token           | Add a favourite                                          |
-| DELETE | `/users/me/favourite-champions/:id` | token           | Remove a favourite                                       |
-| PUT    | `/users/me/riot-account`            | token           | Link a Riot ID, or replace it                            |
-| GET    | `/users/me/riot-account`            | token           | The linked account                                       |
-| DELETE | `/users/me/riot-account`            | token           | Unlink it and delete its matches                         |
-| GET    | `/users/me/riot-account/league`     | token           | Solo and flex rank                                       |
-| GET    | `/users/me/riot-account/matches`    | token           | Recent matches by `type`, with `page` and `pageSize`     |
-| GET    | `/posts`                            | public          | Newest first, by `championId`, with `cursor` and `limit` |
-| GET    | `/posts/:id`                        | public          | One post, with its build                                 |
-| POST   | `/posts`                            | token           | Publish a post, with or without a build                  |
-| PUT    | `/posts/:id`                        | author          | Replace its content                                      |
-| DELETE | `/posts/:id`                        | author or admin | Delete it with its comments                              |
-| GET    | `/posts/:id/comments`               | public          | Oldest first, with `cursor` and `limit`                  |
-| POST   | `/posts/:id/comments`               | token           | Comment on a post                                        |
-| DELETE | `/comments/:id`                     | author or admin | Delete a comment                                         |
-| GET    | `/health/live`                      | public          | The process is running                                   |
-| GET    | `/health/ready`                     | public          | The database answers (503 if not)                        |
+| Method | Path                                                                   | Access          | Purpose                                                  |
+| ------ | ---------------------------------------------------------------------- | --------------- | -------------------------------------------------------- |
+| POST   | `/auth/register`                                                       | public          | Create a user                                            |
+| POST   | `/auth/login`                                                          | public          | Open a session                                           |
+| POST   | `/auth/refresh`                                                        | public          | Rotate the pair of tokens                                |
+| POST   | `/auth/logout`                                                         | token           | Revoke the session                                       |
+| GET    | `/users/me`                                                            | token           | Current user                                             |
+| GET    | `/champions`                                                           | public          | List by `tag` and `search`, with `page` and `pageSize`   |
+| GET    | `/champions/:id`                                                       | public          | Lore, stats, tips and skins                              |
+| GET    | `/random-build`                                                        | public          | Random champion, boots and items; optional `tag`         |
+| GET    | `/champion-rotation`                                                   | public          | This week's free champions                               |
+| GET    | `/users/me/favourite-champions`                                        | token           | Favourites, newest first                                 |
+| PUT    | `/users/me/favourite-champions/:id`                                    | token           | Add a favourite                                          |
+| DELETE | `/users/me/favourite-champions/:id`                                    | token           | Remove a favourite                                       |
+| PUT    | `/users/me/riot-account`                                               | token           | Link a Riot ID, or replace it                            |
+| GET    | `/users/me/riot-account`                                               | token           | The linked account                                       |
+| DELETE | `/users/me/riot-account`                                               | token           | Unlink it and delete its matches                         |
+| GET    | `/users/me/riot-account/league`                                        | token           | Solo and flex rank                                       |
+| GET    | `/users/me/riot-account/matches`                                       | token           | Recent matches by `type`, with `page` and `pageSize`     |
+| GET    | `/users/me/riot-account/matches/:matchId`                              | token           | One match, with everyone who played it                   |
+| GET    | `/users/me/riot-account/matches/:matchId/participants/:number`         | token           | Riot ID and rank of one of its players                   |
+| GET    | `/users/me/riot-account/matches/:matchId/participants/:number/matches` | token           | Recent matches of that player                            |
+| GET    | `/posts`                                                               | public          | Newest first, by `championId`, with `cursor` and `limit` |
+| GET    | `/posts/:id`                                                           | public          | One post, with its build                                 |
+| POST   | `/posts`                                                               | token           | Publish a post, with or without a build                  |
+| PUT    | `/posts/:id`                                                           | author          | Replace its content                                      |
+| DELETE | `/posts/:id`                                                           | author or admin | Delete it with its comments                              |
+| GET    | `/posts/:id/comments`                                                  | public          | Oldest first, with `cursor` and `limit`                  |
+| POST   | `/posts/:id/comments`                                                  | token           | Comment on a post                                        |
+| DELETE | `/comments/:id`                                                        | author or admin | Delete a comment                                         |
+| GET    | `/health/live`                                                         | public          | The process is running                                   |
+| GET    | `/health/ready`                                                        | public          | The database answers (503 if not)                        |
 
 Errors are [problem documents](https://www.rfc-editor.org/rfc/rfc9457) with a stable `code`:
 
@@ -232,7 +235,11 @@ The schema only changes through [migrations](src/database/migrations).
 
 - **A linked account is not proof of ownership.** That takes Riot's own sign-in, which is only given to approved
   products. So only the user who linked it can see it, and two users can link the same one.
-- **Finished matches are stored.** They never change, so each one is downloaded once and saved as it arrives: a
+- **Other players are only reached through a match played with them.** There is no player search, and no answer
+  carries Riot's internal identifiers. What is shown of them stays in memory for a few minutes and is never saved.
+- **Players that the game hides stay hidden**, and custom games are never shown: Riot asks for both.
+- **Items may have no name.** The catalogue only keeps what a build can use, but every item has its picture.
+- **The user's own matches are stored.** They never change, so each one is downloaded once and saved as it arrives: a
   failure half way does not waste the others. A page of five costs six calls the first time and one afterwards.
 - **League and rotation are cached in memory**, for a minute and an hour. Requests that arrive together share
   one call, and failures are not kept.
