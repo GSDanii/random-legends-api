@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml/badge.svg)](https://github.com/GSDanii/random-legends-api/actions/workflows/ci.yml)
 
-A League of Legends REST API: a searchable catalogue of champions, random builds, favourites, and a
-community where players share and discuss builds. Built with TypeScript, NestJS, PostgreSQL and TypeORM.
+A League of Legends REST API: a searchable catalogue of champions, random builds, favourites, a
+community where players share and discuss builds, and the league and matches of a linked Riot account. Built with TypeScript, NestJS, PostgreSQL and TypeORM.
 
 It is a personal project that rebuilds an old Express and MongoDB back end from scratch, with explicit
 architecture boundaries and tests against a real database.
@@ -24,6 +24,7 @@ docker compose run --rm sync
 ```
 
 The last command downloads the current catalogue from Riot's public static data; no API key is needed.
+Only the Riot account and the champion rotation need one: see [Riot API key](#riot-api-key).
 The API listens on `http://localhost:3000`, with interactive documentation at
 [`/docs`](http://localhost:3000/docs).
 
@@ -73,9 +74,15 @@ Paths are relative to `/api/v1`, except the health checks.
 | GET    | `/champions`                        | public          | List by `tag` and `search`, with `page` and `pageSize`   |
 | GET    | `/champions/:id`                    | public          | Lore, stats, tips and skins                              |
 | GET    | `/random-build`                     | public          | Random champion, boots and items; optional `tag`         |
+| GET    | `/champion-rotation`                | public          | This week's free champions                               |
 | GET    | `/users/me/favourite-champions`     | token           | Favourites, newest first                                 |
 | PUT    | `/users/me/favourite-champions/:id` | token           | Add a favourite                                          |
 | DELETE | `/users/me/favourite-champions/:id` | token           | Remove a favourite                                       |
+| PUT    | `/users/me/riot-account`            | token           | Link a Riot ID, or replace it                            |
+| GET    | `/users/me/riot-account`            | token           | The linked account                                       |
+| DELETE | `/users/me/riot-account`            | token           | Unlink it and delete its matches                         |
+| GET    | `/users/me/riot-account/league`     | token           | Solo and flex rank                                       |
+| GET    | `/users/me/riot-account/matches`    | token           | Recent matches by `type`, with `page` and `pageSize`     |
 | GET    | `/posts`                            | public          | Newest first, by `championId`, with `cursor` and `limit` |
 | GET    | `/posts/:id`                        | public          | One post, with its build                                 |
 | POST   | `/posts`                            | token           | Publish a post, with or without a build                  |
@@ -127,10 +134,11 @@ src/
   user/              users, sessions and tokens
   champion/          catalogue, random builds and favourites
   community/         posts, comments and who can change them
+  player/            linked Riot account, league and matches
     application/     <entity>/<use-case>/ with its command or query, and its handler
     domain/          entity, value-object, repository, service
     infrastructure/  controller, config, repository, service
-    community.module.ts  controllers.ts  handlers.ts  repositories.ts  schemas.ts  services.ts
+    player.module.ts  controllers.ts  handlers.ts  repositories.ts  schemas.ts  services.ts
   shared/            exceptions, error filter, wrappers, decorators
   commands/          command line entry points
   config/            environment validated at startup
@@ -152,6 +160,8 @@ erDiagram
   items ||--o{ post_items : "is used in"
   posts ||--o{ comments : receives
   users ||--o{ comments : writes
+  users ||--o| riot_accounts : links
+  riot_accounts ||--o{ player_matches : played
 ```
 
 One more table stands alone: `catalog_sync`, a single row with the synchronised version.
@@ -215,6 +225,20 @@ The schema only changes through [migrations](src/database/migrations).
 - **Text is stored as written.** Escaping belongs to whoever renders it.
 - **There is no limit on how much a user can publish.** A public deployment would need one.
 
+### Players
+
+- **A linked account is not proof of ownership.** That takes Riot's own sign-in, which is only given to approved
+  products. So only the user who linked it can see it, and two users can link the same one.
+- **Finished matches are stored.** They never change, so each one is downloaded once and saved as it arrives: a
+  failure half way does not waste the others. A page of five costs six calls the first time and one afterwards.
+- **League and rotation are cached in memory**, for a minute and an hour. Requests that arrive together share
+  one call, and failures are not kept.
+- **Riot's limits are respected.** [The wrapper](src/shared/infrastructure/wrapper/riot-wrapper.ts) retries once
+  after a network or server error, never after a refusal. When Riot answers 429 it stops calling that host for as
+  long as Riot asks, and the API answers 503 with `Retry-After`.
+- **Matches cannot end up under another account.** Their foreign key includes the player, so switching accounts
+  during a download fails instead of mixing them.
+
 ## Tests
 
 | Kind | What it covers                                                                       |
@@ -223,7 +247,7 @@ The schema only changes through [migrations](src/database/migrations).
 | E2E  | HTTP against a real PostgreSQL: SQL, constraints, locks, concurrency and every error |
 
 Value objects, mappers and controllers have no unit tests of their own: they are exercised through the
-handlers and the e2e tests. Tests never call Riot; a local server stands in for Data Dragon.
+handlers and the e2e tests. Tests never call Riot; local servers stand in for Data Dragon and for the Riot API.
 
 ```sh
 npm test
@@ -251,21 +275,30 @@ all the tests, the build and the Docker image.
 
 The environment is validated at startup: a missing or invalid variable stops the process and names it.
 
-| Variable                        | Default                               | Purpose                                                   |
-| ------------------------------- | ------------------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`                  | required                              | PostgreSQL connection                                     |
-| `JWT_SECRET`                    | required                              | At least 32 characters. Change the example value          |
-| `JWT_ISSUER`, `JWT_AUDIENCE`    | `random-legends-api`                  | Checked on every access token                             |
-| `AUTH_RATE_LIMIT`               | `10`                                  | Requests per minute and IP on register, login and refresh |
-| `DATA_DRAGON_URL`               | `https://ddragon.leagueoflegends.com` | Source of the catalogue and its images                    |
-| `PORT`, `LOG_LEVEL`, `NODE_ENV` | `3000`, `info`, `development`         | Server settings                                           |
+| Variable                        | Default                               | Purpose                                                     |
+| ------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`                  | required                              | PostgreSQL connection                                       |
+| `JWT_SECRET`                    | required                              | At least 32 characters. Change the example value            |
+| `JWT_ISSUER`, `JWT_AUDIENCE`    | `random-legends-api`                  | Checked on every access token                               |
+| `AUTH_RATE_LIMIT`               | `10`                                  | Requests per minute and IP on register, login and refresh   |
+| `DATA_DRAGON_URL`               | `https://ddragon.leagueoflegends.com` | Source of the catalogue and its images                      |
+| `RIOT_API_KEY`                  | none                                  | Optional. Riot account and champion rotation                |
+| `RIOT_API_URL`                  | `https://{host}.api.riotgames.com`    | `{host}` is replaced by a platform or a region              |
+| `RIOT_RATE_LIMIT`               | `30`                                  | Requests per minute and IP on each endpoint that calls Riot |
+| `PORT`, `LOG_LEVEL`, `NODE_ENV` | `3000`, `info`, `development`         | Server settings                                             |
+
+### Riot API key
+
+Without `RIOT_API_KEY` everything else works, and the endpoints that call Riot answer 503. To use them, get a
+development key from the [Riot developer portal](https://developer.riotgames.com), write it in `.env` and restart the
+API. Development keys last 24 hours, and Riot does not allow serving the public with one.
 
 ## Roadmap
 
 - [x] Base, identity and access
 - [x] Champions: catalogue, random builds and favourites
 - [x] Community: posts and comments with authorship and permissions
-- [ ] Players: linked Riot ID, league, recent matches and weekly champion rotation
+- [x] Players: linked Riot ID, league, recent matches and weekly champion rotation
 
 ## Disclaimer
 
