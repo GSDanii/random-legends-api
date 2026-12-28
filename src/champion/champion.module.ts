@@ -24,7 +24,10 @@ export class ChampionModule {
       controllers,
       providers: [
         DataDragonWrapper,
-        { provide: DataDragonUrls, useFactory: () => new DataDragonUrls(env.DATA_DRAGON_URL) },
+        {
+          provide: DataDragonUrls,
+          useFactory: () => new DataDragonUrls(env.DATA_DRAGON_URL),
+        },
         ...repositories,
         ...services,
         ...handlers,

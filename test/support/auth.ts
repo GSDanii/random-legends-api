@@ -17,7 +17,10 @@ const tokensSchema = Joi.object<Tokens, true>({
   refreshToken: Joi.string(),
   tokenType: Joi.string().valid('Bearer'),
   expiresIn: Joi.number().valid(900),
-}).prefs({ presence: 'required', convert: false });
+}).prefs({
+  presence: 'required',
+  convert: false,
+});
 
 export function authClient(app: NestExpressApplication) {
   const server = () => request(app.getHttpServer());

@@ -15,7 +15,12 @@ const summary = (id: string): ChampionSummary => ({
   tags: ['Mage'],
   imageUrl: id,
 });
-const item = (id: number): BuildItem => ({ id, name: `Item ${id}`, gold: 3000, imageUrl: `${id}` });
+const item = (id: number): BuildItem => ({
+  id,
+  name: `Item ${id}`,
+  gold: 3000,
+  imageUrl: `${id}`,
+});
 
 const fullPool = {
   champions: [summary('Ahri'), summary('Annie')],
@@ -46,7 +51,10 @@ describe('GetRandomBuildHandler', () => {
 
       const result = await handler.handle(new GetRandomBuildQuery());
 
-      expect(result).toMatchObject({ champion: { id: champion }, boots: { id: boots } });
+      expect(result).toMatchObject({
+        champion: { id: champion },
+        boots: { id: boots },
+      });
       expect(result.items.map(({ id }) => id)).toEqual(items);
     },
   );
@@ -58,7 +66,14 @@ describe('GetRandomBuildHandler', () => {
   });
 
   it.each([
-    ['an empty catalog', { champions: [], boots: [], legendaries: [] }],
+    [
+      'an empty catalog',
+      {
+        champions: [],
+        boots: [],
+        legendaries: [],
+      },
+    ],
     ['no champions', { ...fullPool, champions: [] }],
     ['no boots', { ...fullPool, boots: [] }],
     ['four legendary items', { ...fullPool, legendaries: fullPool.legendaries.slice(0, 4) }],

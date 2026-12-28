@@ -20,7 +20,10 @@ export class SearchCommentsController {
 
   @Get()
   @Public()
-  @ApiOkResponse({ description: 'The oldest comments first', type: CommentPageResponse })
+  @ApiOkResponse({
+    description: 'The oldest comments first',
+    type: CommentPageResponse,
+  })
   @ApiProblemResponse(400, 'A query parameter or the cursor is not valid')
   @ApiProblemResponse(404, 'The post does not exist')
   async list(

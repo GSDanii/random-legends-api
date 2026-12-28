@@ -45,7 +45,10 @@ export class PostResponse {
   @ApiProperty()
   declare readonly body: string;
 
-  @ApiProperty({ type: PostBuildResponse, nullable: true })
+  @ApiProperty({
+    type: PostBuildResponse,
+    nullable: true,
+  })
   declare readonly build: PostBuildResponse | null;
 
   @ApiProperty({ type: 'integer' })

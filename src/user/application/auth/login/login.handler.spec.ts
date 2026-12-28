@@ -33,9 +33,15 @@ describe('LoginHandler', () => {
       Promise.resolve(hash === `hashed:${password}`),
     );
     const refreshTokens = new RefreshTokenGeneratorMockService();
-    refreshTokens.generate.mockReturnValue({ token: 'refresh-1', hash: 'hash-1' });
+    refreshTokens.generate.mockReturnValue({
+      token: 'refresh-1',
+      hash: 'hash-1',
+    });
     accessTokens = new AccessTokenManagerMockService();
-    accessTokens.issue.mockResolvedValue({ token: 'access-1', expiresIn: 900 });
+    accessTokens.issue.mockResolvedValue({
+      token: 'access-1',
+      expiresIn: 900,
+    });
     handler = new LoginHandler(
       users,
       createSession,
@@ -49,11 +55,22 @@ describe('LoginHandler', () => {
   it('opens a 30-day session with a 7-day refresh token', async () => {
     const result = await login({ ...credentials, email: ' AHRI@example.com' });
 
-    expect(result).toEqual({ accessToken: 'access-1', refreshToken: 'refresh-1', expiresIn: 900 });
+    expect(result).toEqual({
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      expiresIn: 900,
+    });
     expect(users.getByEmail).toHaveBeenCalledWith('ahri@example.com');
     expect(createSession.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', revokedAt: null, expiresAt: daysFromNow(30) }),
-      expect.objectContaining({ tokenHash: 'hash-1', expiresAt: daysFromNow(7) }),
+      expect.objectContaining({
+        userId: 'user-1',
+        revokedAt: null,
+        expiresAt: daysFromNow(30),
+      }),
+      expect.objectContaining({
+        tokenHash: 'hash-1',
+        expiresAt: daysFromNow(7),
+      }),
     );
     expect(accessTokens.issue).toHaveBeenCalledWith({
       userId: 'user-1',

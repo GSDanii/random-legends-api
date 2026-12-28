@@ -40,9 +40,18 @@ export function ApiProblemResponse(status: number, description: string) {
             type: 'object',
             required: ['type', 'title', 'status', 'code', 'detail'],
             properties: {
-              type: { type: 'string', example: 'about:blank' },
-              title: { type: 'string', example: STATUS_CODES[status] },
-              status: { type: 'integer', example: status },
+              type: {
+                type: 'string',
+                example: 'about:blank',
+              },
+              title: {
+                type: 'string',
+                example: STATUS_CODES[status],
+              },
+              status: {
+                type: 'integer',
+                example: status,
+              },
               code: { type: 'string' },
               detail: { type: 'string' },
               errors: {
@@ -50,7 +59,10 @@ export function ApiProblemResponse(status: number, description: string) {
                 items: {
                   type: 'object',
                   required: ['path', 'message'],
-                  properties: { path: { type: 'string' }, message: { type: 'string' } },
+                  properties: {
+                    path: { type: 'string' },
+                    message: { type: 'string' },
+                  },
                 },
               },
             },

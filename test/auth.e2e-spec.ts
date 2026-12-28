@@ -62,9 +62,30 @@ describe('Identity and access', () => {
     });
 
     it.each([
-      ['a missing field', { email: EMAIL, username: 'Ahri' }],
-      ['an unknown field', { email: EMAIL, username: 'Ahri', password: PASSWORD, role: 'ADMIN' }],
-      ['a wrong type', { email: EMAIL, username: 'Ahri', password: 123456789012 }],
+      [
+        'a missing field',
+        {
+          email: EMAIL,
+          username: 'Ahri',
+        },
+      ],
+      [
+        'an unknown field',
+        {
+          email: EMAIL,
+          username: 'Ahri',
+          password: PASSWORD,
+          role: 'ADMIN',
+        },
+      ],
+      [
+        'a wrong type',
+        {
+          email: EMAIL,
+          username: 'Ahri',
+          password: 123456789012,
+        },
+      ],
     ])('rejects %s', async (_case, body) => {
       const response = await api.post('register', body).expect(400).expect('Content-Type', PROBLEM);
 
@@ -355,7 +376,14 @@ describe('Identity and access', () => {
       const { accessToken } = await signIn();
       const payload = accessToken.split('.')[1];
 
-      await api.me(`${base64({ alg: 'none', typ: 'JWT' })}.${payload}.`).expect(401);
+      await api
+        .me(
+          `${base64({
+            alg: 'none',
+            typ: 'JWT',
+          })}.${payload}.`,
+        )
+        .expect(401);
     });
 
     it('answers 401 once the user no longer exists', async () => {

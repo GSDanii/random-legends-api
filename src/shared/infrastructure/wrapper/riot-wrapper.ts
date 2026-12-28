@@ -49,7 +49,10 @@ export class RiotWrapper {
     try {
       const response = await firstValueFrom(
         this.http.get<Json>(url.replace('{host}', host) + path, {
-          headers: { accept: 'application/json', 'x-riot-token': key },
+          headers: {
+            accept: 'application/json',
+            'x-riot-token': key,
+          },
           responseType: 'json',
           // A redirect would carry the key along.
           maxRedirects: 0,

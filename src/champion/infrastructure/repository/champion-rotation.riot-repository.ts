@@ -24,10 +24,17 @@ export class ChampionRotationRiotRepository extends ChampionRotationRepository {
 
   private async download(): Promise<ChampionRotation> {
     const rotation = await this.riot.get(
-      { host: PLATFORM, path: ROUTE, route: ROUTE },
+      {
+        host: PLATFORM,
+        path: ROUTE,
+        route: ROUTE,
+      },
       championRotationSchema,
     );
     if (!rotation) throw new RiotUnavailableException();
-    return { championKeys: rotation.sr, newPlayerChampionKeys: rotation.newplayer };
+    return {
+      championKeys: rotation.sr,
+      newPlayerChampionKeys: rotation.newplayer,
+    };
   }
 }

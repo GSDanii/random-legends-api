@@ -6,11 +6,28 @@ export const riotAccountSchema = new EntitySchema<RiotAccount>({
   target: RiotAccount,
   tableName: 'riot_accounts',
   columns: {
-    userId: { name: 'user_id', type: 'uuid', primary: true },
-    puuid: { type: 'text' },
-    gameName: { name: 'game_name', type: 'text' },
-    tagLine: { name: 'tag_line', type: 'text' },
-    platform: { type: 'text' },
-    linkedAt: { name: 'linked_at', type: 'timestamptz' },
+    userId: {
+      name: 'user_id',
+      type: 'uuid',
+      primary: true,
+    },
+    puuid: {
+      type: 'text',
+    },
+    gameName: {
+      name: 'game_name',
+      type: 'text',
+    },
+    tagLine: {
+      name: 'tag_line',
+      type: 'text',
+    },
+    platform: {
+      type: 'text',
+    },
+    linkedAt: {
+      name: 'linked_at',
+      type: 'timestamptz',
+    },
   },
 });

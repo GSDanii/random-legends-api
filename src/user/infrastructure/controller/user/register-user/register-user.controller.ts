@@ -18,7 +18,10 @@ export class RegisterUserController {
   @Post()
   @Public()
   @UseGuards(ThrottlerGuard)
-  @ApiCreatedResponse({ description: 'The new user', type: UserResponse })
+  @ApiCreatedResponse({
+    description: 'The new user',
+    type: UserResponse,
+  })
   @ApiProblemResponse(400, 'The request or one of its fields is not valid')
   @ApiProblemResponse(409, 'The email or the username is already in use')
   @ApiProblemResponse(429, 'Too many requests')

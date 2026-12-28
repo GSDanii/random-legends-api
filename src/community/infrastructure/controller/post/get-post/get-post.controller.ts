@@ -16,7 +16,10 @@ export class GetPostController {
 
   @Get()
   @Public()
-  @ApiOkResponse({ description: 'The post', type: PostResponse })
+  @ApiOkResponse({
+    description: 'The post',
+    type: PostResponse,
+  })
   @ApiProblemResponse(404, 'The post does not exist')
   async get(@Param('id') id: string) {
     return toPostResponse(await this.getPost.handle(new GetPostQuery(id)));

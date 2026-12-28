@@ -16,7 +16,10 @@ export class GetCurrentUserController {
   constructor(private readonly getCurrentUser: GetCurrentUserHandler) {}
 
   @Get()
-  @ApiOkResponse({ description: 'The authenticated user', type: UserResponse })
+  @ApiOkResponse({
+    description: 'The authenticated user',
+    type: UserResponse,
+  })
   @ApiProblemResponse(401, 'A valid access token is required')
   async me(@CurrentUser() user: AuthenticatedUser) {
     return toUserResponse(await this.getCurrentUser.handle(new GetCurrentUserQuery(user.userId)));

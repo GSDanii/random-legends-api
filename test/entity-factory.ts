@@ -16,12 +16,27 @@ import { Username } from '#user/domain/value-object/username.value-object';
 export const POST_ID = '7b6f4f0e-9a55-4c3e-8a57-2f6f3a1d9c10';
 export const COMMENT_ID = '0d9a2c43-52a1-4d6e-9d3e-6a0b8f1c7e21';
 
-export const author: Actor = { userId: 'author-id', role: 'USER' };
-export const stranger: Actor = { userId: 'stranger-id', role: 'USER' };
-export const admin: Actor = { userId: 'admin-id', role: 'ADMIN' };
-export const commenter: Actor = { userId: 'commenter-id', role: 'USER' };
+export const author: Actor = {
+  userId: 'author-id',
+  role: 'USER',
+};
+export const stranger: Actor = {
+  userId: 'stranger-id',
+  role: 'USER',
+};
+export const admin: Actor = {
+  userId: 'admin-id',
+  role: 'ADMIN',
+};
+export const commenter: Actor = {
+  userId: 'commenter-id',
+  role: 'USER',
+};
 
-export const credentials = { email: 'ahri@example.com', password: 'correct-horse-battery' };
+export const credentials = {
+  email: 'ahri@example.com',
+  password: 'correct-horse-battery',
+};
 
 export function getAUser(): User {
   const user = User.create({
@@ -62,8 +77,18 @@ export function getACatalogDescription(
   itemIds: number[],
 ): CatalogDescription {
   const entry = <T extends string | number>(id: T) =>
-    [id, { id, name: `Name ${id}`, imageUrl: `http://images/${id}` }] as const;
-  return { champions: new Map(championIds.map(entry)), items: new Map(itemIds.map(entry)) };
+    [
+      id,
+      {
+        id,
+        name: `Name ${id}`,
+        imageUrl: `http://images/${id}`,
+      },
+    ] as const;
+  return {
+    champions: new Map(championIds.map(entry)),
+    items: new Map(itemIds.map(entry)),
+  };
 }
 
 export const getAChampion = (): Champion =>
@@ -103,7 +128,11 @@ export function getAPublishedItem(
 }
 
 export const getMinimumItems = (): PublishedItem[] => [
-  getAPublishedItem(3006, { gold: 1100, tags: ['Boots'], buildsFrom: [1001] }),
+  getAPublishedItem(3006, {
+    gold: 1100,
+    tags: ['Boots'],
+    buildsFrom: [1001],
+  }),
   ...[3031, 3032, 3033, 3034, 3035].map((id) => getAPublishedItem(id)),
 ];
 

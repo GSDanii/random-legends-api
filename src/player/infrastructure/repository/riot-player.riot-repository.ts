@@ -84,7 +84,11 @@ export class RiotPlayerRiotRepository extends RiotPlayerRepository {
     { puuid, platform }: RiotPlayer,
     { type, start, count }: MatchIdCriteria,
   ): Promise<string[]> {
-    const query = new URLSearchParams({ type, start: String(start), count: String(count) });
+    const query = new URLSearchParams({
+      type,
+      start: String(start),
+      count: String(count),
+    });
     const ids = await this.riot.get(
       {
         host: regionOf(platform),

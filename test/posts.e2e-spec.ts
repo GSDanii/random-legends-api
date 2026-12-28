@@ -11,8 +11,14 @@ import { FakeDataDragon } from '#test/support/data-dragon';
 import { resetDatabase, whileBeingDeleted } from '#test/support/database';
 
 const PATH = '/api/v1/posts';
-const BUILD = { championId: 'Ahri', itemIds: [3032, 3006, 3031] };
-const CONTENT = { title: 'Mid lane', body: 'Farm and roam.' };
+const BUILD = {
+  championId: 'Ahri',
+  itemIds: [3032, 3006, 3031],
+};
+const CONTENT = {
+  title: 'Mid lane',
+  body: 'Farm and roam.',
+};
 const MISSING_ID = '11111111-1111-4111-8111-111111111111';
 
 interface PostBody {
@@ -29,7 +35,11 @@ interface PageBody {
 const postId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const cursorFor = (payload: object | string) =>
   Buffer.from(JSON.stringify(payload)).toString('base64url');
-const validCursor = { list: 'posts', createdAt: '2026-01-01T00:00:00.000Z', id: MISSING_ID };
+const validCursor = {
+  list: 'posts',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  id: MISSING_ID,
+};
 
 describe('Posts', () => {
   const dataDragon = new FakeDataDragon();
@@ -149,22 +159,44 @@ describe('Posts', () => {
       expect(response.headers['location']).toBe(`${PATH}/${id}`);
       expect(post).toEqual({
         id: expect.any(String) as string,
-        author: { id: aliceId, username: 'alice' },
+        author: {
+          id: aliceId,
+          username: 'alice',
+        },
         title: '<b>Mid</b>',
         body: 'Farm.',
         build: {
-          champion: { id: 'Ahri', name: 'Ahri', imageUrl: image('champion/Ahri') },
+          champion: {
+            id: 'Ahri',
+            name: 'Ahri',
+            imageUrl: image('champion/Ahri'),
+          },
           items: [
-            { id: 3032, name: 'Terminus', imageUrl: image('item/3032') },
-            { id: 3006, name: 'Greaves', imageUrl: image('item/3006') },
-            { id: 3031, name: 'Edge', imageUrl: image('item/3031') },
+            {
+              id: 3032,
+              name: 'Terminus',
+              imageUrl: image('item/3032'),
+            },
+            {
+              id: 3006,
+              name: 'Greaves',
+              imageUrl: image('item/3006'),
+            },
+            {
+              id: 3031,
+              name: 'Edge',
+              imageUrl: image('item/3031'),
+            },
           ],
         },
         commentCount: 0,
         createdAt: expect.any(String) as string,
         updatedAt: post.createdAt,
       });
-      await expect(page()).resolves.toEqual({ items: [post], nextCursor: null });
+      await expect(page()).resolves.toEqual({
+        items: [post],
+        nextCursor: null,
+      });
     });
 
     it.each([
@@ -264,7 +296,10 @@ describe('Posts', () => {
       expect(one.body).toMatchObject({ commentCount: 2 });
       expect(all.body).toMatchObject({
         items: [
-          { id: other.id, commentCount: 0 },
+          {
+            id: other.id,
+            commentCount: 0,
+          },
           { id, commentCount: 2 },
         ],
       });
@@ -288,15 +323,25 @@ describe('Posts', () => {
       const post = await created(alice, { ...CONTENT, build: BUILD });
       await comment(post.id, 1);
 
-      const next = { championId: 'Annie', itemIds: [3035, 3032] };
+      const next = {
+        championId: 'Annie',
+        itemIds: [3035, 3032],
+      };
       const rebuilt = await update(alice, post.id, { ...CONTENT, build: next }).expect(204);
       expect(rebuilt.text).toBe('');
       await expect(read(post.id)).resolves.toMatchObject({
-        build: { champion: { id: 'Annie' }, items: [{ id: 3035 }, { id: 3032 }] },
+        build: {
+          champion: { id: 'Annie' },
+          items: [{ id: 3035 }, { id: 3032 }],
+        },
         commentCount: 1,
       });
 
-      await update(alice, post.id, { title: 'New one', body: 'New', build: null }).expect(204);
+      await update(alice, post.id, {
+        title: 'New one',
+        body: 'New',
+        build: null,
+      }).expect(204);
 
       const edited = await read(post.id);
       expect(edited).toMatchObject({
@@ -315,7 +360,10 @@ describe('Posts', () => {
     ])('answers 403 to %s and changes nothing', async (_who, token) => {
       const post = await created(alice);
 
-      const response = await update(token(), post.id, { title: 'Stolen', body: 'x' }).expect(403);
+      const response = await update(token(), post.id, {
+        title: 'Stolen',
+        body: 'x',
+      }).expect(403);
 
       expect(response.body).toMatchObject({ code: 'not_post_author' });
       expect((await get(post.id).expect(200)).body).toEqual(post);
@@ -327,7 +375,11 @@ describe('Posts', () => {
       ['unknown_champion', { ...CONTENT, build: { ...BUILD, championId: 'Teemo' } }],
       ['unknown_item', { ...CONTENT, build: { ...BUILD, itemIds: [3031, 9999] } }],
     ])('answers 400 %s and keeps the post as it was', async (code, body) => {
-      const post = await created(alice, { title: 'Before', body: 'Before', build: BUILD });
+      const post = await created(alice, {
+        title: 'Before',
+        body: 'Before',
+        build: BUILD,
+      });
 
       const response = await update(alice, post.id, body).expect(400);
 
@@ -336,10 +388,17 @@ describe('Posts', () => {
     });
 
     it('keeps the post as it was when its new items cannot be saved', async () => {
-      const post = await created(alice, { title: 'Before', body: 'Before', build: BUILD });
+      const post = await created(alice, {
+        title: 'Before',
+        body: 'Before',
+        build: BUILD,
+      });
 
       await whileItemCannotBeSaved(3035, async () => {
-        const next = { championId: 'Annie', itemIds: [3035] };
+        const next = {
+          championId: 'Annie',
+          itemIds: [3035],
+        };
         await update(alice, post.id, { ...CONTENT, build: next }).expect(500);
       });
 
@@ -358,10 +417,26 @@ describe('Posts', () => {
     it('keeps the content of a single edit when several arrive at once', async () => {
       const { id } = await created(alice, { ...CONTENT, build: BUILD });
       const edits = [
-        { title: 'First', championId: 'Ahri', itemIds: [3031, 3032, 3033] },
-        { title: 'Second', championId: 'Annie', itemIds: [3034, 3035] },
-        { title: 'Third', championId: 'Sona', itemIds: [3006] },
-        { title: 'Fourth', championId: 'MonkeyKing', itemIds: [3035, 3031, 3006, 3032] },
+        {
+          title: 'First',
+          championId: 'Ahri',
+          itemIds: [3031, 3032, 3033],
+        },
+        {
+          title: 'Second',
+          championId: 'Annie',
+          itemIds: [3034, 3035],
+        },
+        {
+          title: 'Third',
+          championId: 'Sona',
+          itemIds: [3006],
+        },
+        {
+          title: 'Fourth',
+          championId: 'MonkeyKing',
+          itemIds: [3035, 3031, 3006, 3032],
+        },
       ];
 
       for (let round = 0; round < 5; round += 1) {
@@ -471,7 +546,10 @@ describe('Posts', () => {
       );
 
       await expect(walk('championId=Ahri&limit=1')).resolves.toEqual([4, 1].map(postId));
-      await expect(page('?championId=Teemo')).resolves.toEqual({ items: [], nextCursor: null });
+      await expect(page('?championId=Teemo')).resolves.toEqual({
+        items: [],
+        nextCursor: null,
+      });
     });
 
     it('neither repeats nor skips when a post is published between pages', async () => {

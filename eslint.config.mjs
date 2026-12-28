@@ -84,6 +84,33 @@ const contextRules = (context) => {
   ];
 };
 
+// Prettier keeps the line break after the brace but never adds it.
+const objectNewline = {
+  meta: {
+    type: 'layout',
+    fixable: 'whitespace',
+    schema: [{ type: 'integer' }],
+    messages: { expand: 'Write each key of this object on its own line.' },
+  },
+  create: (context) => ({
+    ObjectExpression(node) {
+      const [first] = node.properties;
+      const pairs = node.properties.filter(
+        ({ type, shorthand }) => type === 'Property' && !shorthand,
+      );
+      if (!first || pairs.length < context.options[0]) return;
+      const brace = context.sourceCode.getFirstToken(node);
+      const next = context.sourceCode.getTokenAfter(brace, { includeComments: true });
+      if (brace.loc.end.line !== next.loc.start.line) return;
+      context.report({
+        node,
+        messageId: 'expand',
+        fix: (fixer) => fixer.insertTextAfter(brace, '\n'),
+      });
+    },
+  }),
+};
+
 export default defineConfig(
   { ignores: ['dist/', 'coverage/'] },
   tseslint.configs.recommendedTypeChecked,
@@ -101,6 +128,15 @@ export default defineConfig(
       ],
       'no-restricted-syntax': ['error', noPromiseChains, noUnvalidatedInput],
     },
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: { local: { rules: { 'object-newline': objectNewline } } },
+    rules: { 'local/object-newline': ['error', 2] },
+  },
+  {
+    files: ['src/*/infrastructure/config/schema/*.ts'],
+    rules: { 'local/object-newline': ['error', 1] },
   },
   restrict(['**/*.ts']),
   restrict(['src/**/*.ts'], noTestCode),

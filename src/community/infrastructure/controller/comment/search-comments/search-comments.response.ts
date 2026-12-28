@@ -20,7 +20,10 @@ export class CommentPageResponse {
   @ApiProperty({ type: [CommentResponse] })
   declare readonly items: CommentResponse[];
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+  })
   declare readonly nextCursor: string | null;
 }
 

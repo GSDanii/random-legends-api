@@ -22,8 +22,16 @@ import { UpdatePostCommand } from './update-post.command';
 import { UpdatePostHandler } from './update-post.handler';
 
 const now = new Date('2026-02-01T00:00:00.000Z');
-const content = { title: 'Mid lane', body: 'Farm and roam.' };
-const original = getAPost({ build: { championId: 'Ahri', itemIds: [1] } });
+const content = {
+  title: 'Mid lane',
+  body: 'Farm and roam.',
+};
+const original = getAPost({
+  build: {
+    championId: 'Ahri',
+    itemIds: [1],
+  },
+});
 
 describe('UpdatePostHandler', () => {
   let posts: PostMockRepository;
@@ -52,7 +60,12 @@ describe('UpdatePostHandler', () => {
 
     expect(posts.get).toHaveBeenCalledWith(POST_ID);
     expect(updatePost.execute).toHaveBeenCalledWith(
-      Post.rehydrate({ ...original, ...content, build: null, updatedAt: now }),
+      Post.rehydrate({
+        ...original,
+        ...content,
+        build: null,
+        updatedAt: now,
+      }),
     );
   });
 
@@ -86,8 +99,26 @@ describe('UpdatePostHandler', () => {
 
   it.each([
     [{ ...content, title: 'a' }, InvalidPostTitleException],
-    [{ ...content, build: { championId: 'Ahri', itemIds: [10] } }, UnknownItemException],
-    [{ ...content, build: { championId: 'Teemo', itemIds: [1] } }, UnknownChampionException],
+    [
+      {
+        ...content,
+        build: {
+          championId: 'Ahri',
+          itemIds: [10],
+        },
+      },
+      UnknownItemException,
+    ],
+    [
+      {
+        ...content,
+        build: {
+          championId: 'Teemo',
+          itemIds: [1],
+        },
+      },
+      UnknownChampionException,
+    ],
   ])('keeps the post when rejecting %j', async (next, error) => {
     const edit = handler.handle(new UpdatePostCommand(POST_ID, author, next));
 

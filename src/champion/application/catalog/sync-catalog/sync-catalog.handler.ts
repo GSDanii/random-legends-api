@@ -43,7 +43,16 @@ export class SyncCatalogHandler implements CommandHandler<SyncCatalogCommand, Sy
       { sync: CatalogSync.create(version, new Date()), champions, items },
       previous,
     );
-    if (other !== null) return { status: 'unchanged', version: other };
-    return { status: 'synced', version, champions: champions.length, items: items.length };
+    if (other !== null)
+      return {
+        status: 'unchanged',
+        version: other,
+      };
+    return {
+      status: 'synced',
+      version,
+      champions: champions.length,
+      items: items.length,
+    };
   }
 }

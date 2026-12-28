@@ -4,7 +4,10 @@ import { ApplicationException } from '#shared/domain/exception/application.excep
 
 export async function syncOutcome(env: SyncEnv) {
   try {
-    return { ok: true as const, value: await syncCatalog(env) };
+    return {
+      ok: true as const,
+      value: await syncCatalog(env),
+    };
   } catch (error) {
     if (!(error instanceof ApplicationException)) throw error;
     return { ok: false as const, error };

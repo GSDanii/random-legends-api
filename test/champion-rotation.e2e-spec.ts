@@ -14,9 +14,16 @@ import { FakeRiot, type RiotReply } from '#test/support/riot';
 const KEY = 'RGAPI-sentinel-key';
 const PATH = '/euw1/lol/platform/v3/champion-rotations';
 const ROUTE = '/lol/platform/v3/champion-rotations';
-const ROTATION = { sr: [62, 999, 103, 1], newplayer: [37], maxNewPlayerLevel: 10 };
+const ROTATION = {
+  sr: [62, 999, 103, 1],
+  newplayer: [37],
+  maxNewPlayerLevel: 10,
+};
 const OK: RiotReply = { body: ROTATION };
-const RATE_LIMITED: RiotReply = { status: 429, headers: { 'retry-after': '30' } };
+const RATE_LIMITED: RiotReply = {
+  status: 429,
+  headers: { 'retry-after': '30' },
+};
 
 describe('Champion rotation', () => {
   const dataDragon = new FakeDataDragon();
@@ -106,7 +113,12 @@ describe('Champion rotation', () => {
           imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Sona.png`,
         },
       ]);
-      expect(riot.requests).toEqual([{ path: PATH, key: KEY }]);
+      expect(riot.requests).toEqual([
+        {
+          path: PATH,
+          key: KEY,
+        },
+      ]);
     });
 
     it('asks Riot once an hour', async () => {
@@ -156,7 +168,14 @@ describe('Champion rotation', () => {
     });
 
     it.each<[string, RiotReply, string]>([
-      ['is down', { status: 502, raw: '<html>' }, `${ROUTE} answered 502`],
+      [
+        'is down',
+        {
+          status: 502,
+          raw: '<html>',
+        },
+        `${ROUTE} answered 502`,
+      ],
       ['drops the connection', { hangUp: true }, `${ROUTE} could not be read (ECONNRESET)`],
     ])('gives up after two attempts when Riot %s', async (_case, failure, message) => {
       riot.reply(PATH, failure);
@@ -185,11 +204,23 @@ describe('Champion rotation', () => {
       ['missing a field', { body: { sr: [1] } }, 'has an unexpected format at "newplayer"'],
       [
         'of another type',
-        { body: { sr: ['1'], newplayer: [] } },
+        {
+          body: {
+            sr: ['1'],
+            newplayer: [],
+          },
+        },
         'has an unexpected format at "sr.0"',
       ],
       ['a 400', { status: 400 }, 'answered 400'],
-      ['a redirect', { status: 302, headers: { location: '/elsewhere' } }, 'answered 302'],
+      [
+        'a redirect',
+        {
+          status: 302,
+          headers: { location: '/elsewhere' },
+        },
+        'answered 302',
+      ],
       ['a 401', { status: 401 }, 'was not answered: the API key was rejected'],
       ['a 403', { status: 403 }, 'was not answered: the API key was rejected'],
     ])('does not try again when the answer is %s', async (_case, reply, reason) => {
@@ -248,12 +279,14 @@ describe('Champion rotation', () => {
 
     describe('through the wrapper', () => {
       const call = (host: string) =>
-        app
-          .get(RiotWrapper, { strict: false })
-          .get(
-            { host, path: '/players/secret-puuid', route: '/players/{puuid}' },
-            Joi.object<object>(),
-          );
+        app.get(RiotWrapper, { strict: false }).get(
+          {
+            host,
+            path: '/players/secret-puuid',
+            route: '/players/{puuid}',
+          },
+          Joi.object<object>(),
+        );
 
       it('pauses only the host that answered 429', async () => {
         riot.reply('/kr/players/secret-puuid', RATE_LIMITED);

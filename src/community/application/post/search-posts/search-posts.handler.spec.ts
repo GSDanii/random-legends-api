@@ -9,7 +9,13 @@ import { SearchPostsHandler } from './search-posts.handler';
 import { SearchPostsQuery } from './search-posts.query';
 
 const records = ['a', 'b', 'c'].map((id) =>
-  getAPost({ id, build: { championId: 'Ahri', itemIds: [1] } }),
+  getAPost({
+    id,
+    build: {
+      championId: 'Ahri',
+      itemIds: [1],
+    },
+  }),
 );
 
 describe('SearchPostsHandler', () => {
@@ -34,9 +40,15 @@ describe('SearchPostsHandler', () => {
   it('asks for one row more and points the next page after the last one shown', async () => {
     const page = await handler.handle(new SearchPostsQuery(2, 'Ahri'));
 
-    expect(posts.matching).toHaveBeenCalledWith({ limit: 3, championId: 'Ahri' });
+    expect(posts.matching).toHaveBeenCalledWith({
+      limit: 3,
+      championId: 'Ahri',
+    });
     expect(page.items.map(({ id }) => id)).toEqual(['a', 'b']);
-    expect(page.next).toEqual({ createdAt: getAPost().createdAt, id: 'b' });
+    expect(page.next).toEqual({
+      createdAt: getAPost().createdAt,
+      id: 'b',
+    });
   });
 
   it.each([3, 4])('has no next page when %i rows fit', async (limit) => {

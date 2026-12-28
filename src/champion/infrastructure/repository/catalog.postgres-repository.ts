@@ -51,7 +51,12 @@ export class CatalogPostgresRepository extends CatalogRepository {
        FROM catalog_sync`,
       [tag ?? null],
     );
-    if (!row) return { champions: [], boots: [], legendaries: [] };
+    if (!row)
+      return {
+        champions: [],
+        boots: [],
+        legendaries: [],
+      };
 
     const itemsOf = (kind: ItemKind): BuildItem[] =>
       row.items
@@ -99,7 +104,11 @@ export class CatalogPostgresRepository extends CatalogRepository {
        FROM catalog_sync`,
       [championIds, itemIds],
     );
-    if (!row) return { champions: new Map(), items: new Map() };
+    if (!row)
+      return {
+        champions: new Map(),
+        items: new Map(),
+      };
 
     return {
       champions: new Map(

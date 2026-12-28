@@ -44,7 +44,11 @@ export class SearchMatchesHandler implements QueryHandler<SearchMatchesQuery, Ma
       return {
         id: match.id,
         champion: champion
-          ? { id: champion.id, name: champion.name, imageUrl: champion.imageUrl }
+          ? {
+              id: champion.id,
+              name: champion.name,
+              imageUrl: champion.imageUrl,
+            }
           : null,
         queueId: match.queueId,
         position: match.position,

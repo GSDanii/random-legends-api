@@ -11,5 +11,13 @@ export interface CursorPage<T> {
 export function cursorPage<T extends PageCursor>(rows: T[], limit: number): CursorPage<T> {
   const items = rows.slice(0, limit);
   const last = rows.length > limit ? items.at(-1) : undefined;
-  return { items, next: last ? { createdAt: last.createdAt, id: last.id } : null };
+  return {
+    items,
+    next: last
+      ? {
+          createdAt: last.createdAt,
+          id: last.id,
+        }
+      : null,
+  };
 }

@@ -4,7 +4,10 @@ export class PostBuildRequest {
   @ApiProperty()
   declare readonly championId: string;
 
-  @ApiProperty({ type: 'integer', isArray: true })
+  @ApiProperty({
+    type: 'integer',
+    isArray: true,
+  })
   declare readonly itemIds: number[];
 }
 
@@ -15,6 +18,9 @@ export class CreatePostRequest {
   @ApiProperty()
   declare readonly body: string;
 
-  @ApiPropertyOptional({ type: () => PostBuildRequest, nullable: true })
+  @ApiPropertyOptional({
+    type: () => PostBuildRequest,
+    nullable: true,
+  })
   declare readonly build?: PostBuildRequest | null | undefined;
 }

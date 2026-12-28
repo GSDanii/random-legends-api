@@ -14,7 +14,10 @@ export class RiotModule {
           provide: RiotWrapper,
           inject: [HttpService],
           useFactory: (http: HttpService) =>
-            new RiotWrapper(http, { url: env.RIOT_API_URL, key: env.RIOT_API_KEY }),
+            new RiotWrapper(http, {
+              url: env.RIOT_API_URL,
+              key: env.RIOT_API_KEY,
+            }),
         },
       ],
       exports: [RiotWrapper],

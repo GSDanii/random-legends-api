@@ -40,7 +40,10 @@ export class SearchCommentsHandler implements QueryHandler<
     return {
       items: items.map(({ id, authorId, body, createdAt }) => ({
         id,
-        author: { id: authorId, username: getOrFail(usernames, authorId) },
+        author: {
+          id: authorId,
+          username: getOrFail(usernames, authorId),
+        },
         body,
         createdAt,
       })),

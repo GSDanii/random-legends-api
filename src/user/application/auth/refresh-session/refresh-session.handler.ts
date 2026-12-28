@@ -28,6 +28,10 @@ export class RefreshSessionHandler implements CommandHandler<RefreshSessionComma
       sessionId: session.id,
       role: user.role,
     });
-    return { accessToken: access.token, refreshToken: next.token, expiresIn: access.expiresIn };
+    return {
+      accessToken: access.token,
+      refreshToken: next.token,
+      expiresIn: access.expiresIn,
+    };
   }
 }

@@ -3,14 +3,22 @@ const indicators = {
   additionalProperties: {
     type: 'object',
     required: ['status'],
-    properties: { status: { type: 'string', example: 'up' } },
+    properties: {
+      status: {
+        type: 'string',
+        example: 'up',
+      },
+    },
   },
 };
 
 export const healthSchema = {
   type: 'object' as const,
   properties: {
-    status: { type: 'string', example: 'ok' },
+    status: {
+      type: 'string',
+      example: 'ok',
+    },
     info: indicators,
     error: indicators,
     details: indicators,

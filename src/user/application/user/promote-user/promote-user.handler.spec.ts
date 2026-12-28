@@ -22,7 +22,10 @@ describe('PromoteUserHandler', () => {
     await handler.handle(command);
     expect(users.getByEmail).toHaveBeenCalledWith(credentials.email);
     expect(users.updateRole).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'user-1', role: 'ADMIN' }),
+      expect.objectContaining({
+        id: 'user-1',
+        role: 'ADMIN',
+      }),
     );
   });
 

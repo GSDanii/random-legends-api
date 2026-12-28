@@ -6,8 +6,16 @@ export const catalogSyncSchema = new EntitySchema<CatalogSync>({
   target: CatalogSync,
   tableName: 'catalog_sync',
   columns: {
-    id: { type: 'boolean', primary: true },
-    version: { type: 'text' },
-    syncedAt: { name: 'synced_at', type: 'timestamptz' },
+    id: {
+      type: 'boolean',
+      primary: true,
+    },
+    version: {
+      type: 'text',
+    },
+    syncedAt: {
+      name: 'synced_at',
+      type: 'timestamptz',
+    },
   },
 });

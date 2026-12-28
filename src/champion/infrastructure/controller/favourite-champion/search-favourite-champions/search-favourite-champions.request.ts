@@ -9,6 +9,11 @@ export class SearchFavouriteChampionsRequest {
   })
   declare readonly page: number;
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100, default: 20 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
   declare readonly pageSize: number;
 }

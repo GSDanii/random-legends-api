@@ -32,7 +32,12 @@ describe('Champions', () => {
   it('answers an empty list before the first synchronisation', async () => {
     const response = await get('').expect(200);
 
-    expect(response.body).toEqual({ items: [], page: 1, pageSize: 20, total: 0 });
+    expect(response.body).toEqual({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      total: 0,
+    });
     await get('/Ahri').expect(404);
   });
 
@@ -45,7 +50,11 @@ describe('Champions', () => {
     it('lists summaries sorted by name', async () => {
       const response = await get('').expect(200);
 
-      expect(response.body).toMatchObject({ page: 1, pageSize: 20, total: 4 });
+      expect(response.body).toMatchObject({
+        page: 1,
+        pageSize: 20,
+        total: 4,
+      });
       expect((response.body as { items: object[] }).items[0]).toEqual({
         id: 'Ahri',
         name: 'Ahri',
@@ -76,7 +85,12 @@ describe('Champions', () => {
     it('counts every match, not only the page', async () => {
       const response = await get('?tag=Mage&pageSize=1&page=3').expect(200);
 
-      expect(response.body).toEqual({ items: [], page: 3, pageSize: 1, total: 2 });
+      expect(response.body).toEqual({
+        items: [],
+        page: 3,
+        pageSize: 1,
+        total: 2,
+      });
     });
 
     it.each([
@@ -129,9 +143,16 @@ describe('Champions', () => {
         difficulty: 5,
         allyTips: ['Stay close'],
         enemyTips: [],
-        stats: { hp: 600, attackspeed: 0.651 },
+        stats: {
+          hp: 600,
+          attackspeed: 0.651,
+        },
         skins: [
-          { num: 0, name: 'default', splashUrl: `${baseUrl}/cdn/img/champion/splash/Ahri_0.jpg` },
+          {
+            num: 0,
+            name: 'default',
+            splashUrl: `${baseUrl}/cdn/img/champion/splash/Ahri_0.jpg`,
+          },
           {
             num: 1,
             name: 'Dynasty Ahri',

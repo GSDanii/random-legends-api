@@ -58,7 +58,10 @@ const match = (
   }: { info?: object; player?: object; puuid?: string } = {},
 ): RiotReply => ({
   body: {
-    metadata: { matchId: id, dataVersion: '2' },
+    metadata: {
+      matchId: id,
+      dataVersion: '2',
+    },
     info: {
       gameDuration: 1800,
       gameStartTimestamp: Date.parse('2026-12-01T10:00:00.000Z'),
@@ -105,11 +108,22 @@ describe('Player', () => {
     server()
       .put(ACCOUNT)
       .set(bearer(as))
-      .send({ gameName: NAME, tagLine: 'EUW', platform: 'euw1', ...body });
+      .send({
+        gameName: NAME,
+        tagLine: 'EUW',
+        platform: 'euw1',
+        ...body,
+      });
   const unlink = (as = token) => server().delete(ACCOUNT).set(bearer(as));
   const newUser = async (name: string) => (await signUp(app, name)).accessToken;
   const riotHasPlayer = (puuid = PUUID, name = NAME, platform = 'euw1') => {
-    riot.reply(riotId(name, 'EUW'), { body: { puuid, gameName: name, tagLine: 'EUW' } });
+    riot.reply(riotId(name, 'EUW'), {
+      body: {
+        puuid,
+        gameName: name,
+        tagLine: 'EUW',
+      },
+    });
     riot.reply(summonerPath(puuid, platform), { body: { puuid, summonerLevel: 30 } });
   };
   const riotHasMatches = (...ids: string[]) => {
@@ -192,11 +206,18 @@ describe('Player', () => {
   describe('account', () => {
     it('links, shows and unlinks it', async () => {
       riot.reply(riotId('hide%20on%20bush', 'euw'), {
-        body: { puuid: PUUID, gameName: 'Hide on bush', tagLine: 'EUW' },
+        body: {
+          puuid: PUUID,
+          gameName: 'Hide on bush',
+          tagLine: 'EUW',
+        },
       });
       riot.reply(summonerPath(PUUID), { body: { puuid: PUUID } });
 
-      await link({ gameName: ' hide on bush ', tagLine: 'euw' }).expect(204);
+      await link({
+        gameName: ' hide on bush ',
+        tagLine: 'euw',
+      }).expect(204);
       const response = await get(ACCOUNT).expect(200);
 
       expect(response.body).toEqual({
@@ -220,7 +241,10 @@ describe('Player', () => {
       await link().expect(204);
 
       const response = await get(ACCOUNT).expect(200);
-      expect(response.body).toMatchObject({ gameName: NAME, tagLine: 'EUW' });
+      expect(response.body).toMatchObject({
+        gameName: NAME,
+        tagLine: 'EUW',
+      });
     });
 
     it.each([
@@ -313,7 +337,12 @@ describe('Player', () => {
       riotHasMatches('M1');
       await get(MATCHES).expect(200);
 
-      riot.reply(riotId('Renamed', 'EUW'), { body: { puuid: PUUID, gameName: 'Renamed' } });
+      riot.reply(riotId('Renamed', 'EUW'), {
+        body: {
+          puuid: PUUID,
+          gameName: 'Renamed',
+        },
+      });
       await link({ gameName: 'Renamed' }).expect(204);
 
       const response = await get(ACCOUNT).expect(200);
@@ -344,9 +373,16 @@ describe('Player', () => {
     it('lists solo before flex and leaves the other queues out', async () => {
       riot.reply(leaguePath(), {
         body: [
-          entry('CHERRY', { tier: undefined, rank: undefined }),
+          entry('CHERRY', {
+            tier: undefined,
+            rank: undefined,
+          }),
           entry('RANKED_FLEX_SR'),
-          entry('RANKED_SOLO_5x5', { tier: 'PLATINUM', rank: 'IV', leaguePoints: 1 }),
+          entry('RANKED_SOLO_5x5', {
+            tier: 'PLATINUM',
+            rank: 'IV',
+            leaguePoints: 1,
+          }),
         ],
       });
 
@@ -362,7 +398,14 @@ describe('Player', () => {
             wins: 10,
             losses: 8,
           },
-          { queue: 'FLEX', tier: 'GOLD', division: 'II', points: 40, wins: 10, losses: 8 },
+          {
+            queue: 'FLEX',
+            tier: 'GOLD',
+            division: 'II',
+            points: 40,
+            wins: 10,
+            losses: 8,
+          },
         ],
       });
     });
@@ -501,15 +544,30 @@ describe('Player', () => {
       riot.reply(
         matchPath('M1'),
         match('M1', {
-          info: { gameDuration: 1_234_567, gameEndTimestamp: undefined, queueId: 450 },
-          player: { teamPosition: '', championId: 999, gameEndedInEarlySurrender: true },
+          info: {
+            gameDuration: 1_234_567,
+            gameEndTimestamp: undefined,
+            queueId: 450,
+          },
+          player: {
+            teamPosition: '',
+            championId: 999,
+            gameEndedInEarlySurrender: true,
+          },
         }),
       );
 
       const response = await get(MATCHES).expect(200);
 
       expect(response.body).toMatchObject({
-        items: [{ champion: null, position: null, remake: true, durationSeconds: 1235 }],
+        items: [
+          {
+            champion: null,
+            position: null,
+            remake: true,
+            durationSeconds: 1235,
+          },
+        ],
       });
     });
 
@@ -518,7 +576,11 @@ describe('Player', () => {
 
       const response = await get(`${MATCHES}?type=normal&page=3&pageSize=3`).expect(200);
 
-      expect(response.body).toEqual({ items: [], page: 3, pageSize: 3 });
+      expect(response.body).toEqual({
+        items: [],
+        page: 3,
+        pageSize: 3,
+      });
     });
 
     it('asks oc1 matches in sea', async () => {
@@ -596,8 +658,14 @@ describe('Player', () => {
 
     it('keeps the longest of the pauses that Riot asks for at once', async () => {
       riotHasMatches('M1', 'M2');
-      riot.reply(matchPath('M1'), { status: 429, headers: { 'retry-after': '60' } });
-      riot.reply(matchPath('M2'), { status: 429, delayMs: 100 });
+      riot.reply(matchPath('M1'), {
+        status: 429,
+        headers: { 'retry-after': '60' },
+      });
+      riot.reply(matchPath('M2'), {
+        status: 429,
+        delayMs: 100,
+      });
       await get(MATCHES).expect(503);
       riot.requests.length = 0;
 

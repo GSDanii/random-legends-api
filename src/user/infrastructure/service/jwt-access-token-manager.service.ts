@@ -27,7 +27,11 @@ const payloadSchema = Joi.object<Payload, true>({
   sid: uuid(),
   role: Joi.string().valid(...Object.values(UserRole)),
   exp: Joi.number(),
-}).prefs({ presence: 'required', convert: false, stripUnknown: true });
+}).prefs({
+  presence: 'required',
+  convert: false,
+  stripUnknown: true,
+});
 
 export class JwtAccessTokenManager extends AccessTokenManager {
   private readonly jwt: JwtService;
@@ -37,7 +41,12 @@ export class JwtAccessTokenManager extends AccessTokenManager {
     const { secret, issuer, audience } = settings;
     this.jwt = new JwtService({
       secret,
-      signOptions: { algorithm: ALGORITHM, expiresIn: LIFETIME_SECONDS, issuer, audience },
+      signOptions: {
+        algorithm: ALGORITHM,
+        expiresIn: LIFETIME_SECONDS,
+        issuer,
+        audience,
+      },
       verifyOptions: { algorithms: [ALGORITHM], issuer, audience },
     });
   }
@@ -61,6 +70,10 @@ export class JwtAccessTokenManager extends AccessTokenManager {
     const payload = payloadSchema.validate(decoded);
     if (payload.error) return null;
     const { sub, sid, role } = payload.value;
-    return { userId: sub, sessionId: sid, role };
+    return {
+      userId: sub,
+      sessionId: sid,
+      role,
+    };
   }
 }

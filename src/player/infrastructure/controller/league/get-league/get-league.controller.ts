@@ -18,7 +18,10 @@ export class GetLeagueController {
 
   @Get()
   @RiotRateLimit()
-  @ApiOkResponse({ description: 'The ranked queues, empty when unranked', type: LeagueResponse })
+  @ApiOkResponse({
+    description: 'The ranked queues, empty when unranked',
+    type: LeagueResponse,
+  })
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'No Riot account is linked')
   @ApiProblemResponse(503, 'Riot is not available')

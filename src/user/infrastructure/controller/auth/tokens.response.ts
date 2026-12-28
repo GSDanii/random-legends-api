@@ -8,7 +8,10 @@ export class TokensResponse {
   @ApiProperty()
   declare readonly refreshToken: string;
 
-  @ApiProperty({ type: String, enum: ['Bearer'] })
+  @ApiProperty({
+    type: String,
+    enum: ['Bearer'],
+  })
   declare readonly tokenType: 'Bearer';
 
   @ApiProperty({ type: 'integer' })

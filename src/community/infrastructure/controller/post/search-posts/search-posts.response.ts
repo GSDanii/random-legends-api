@@ -5,6 +5,9 @@ export class PostPageResponse {
   @ApiProperty({ type: [PostResponse] })
   declare readonly items: PostResponse[];
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+  })
   declare readonly nextCursor: string | null;
 }

@@ -8,4 +8,7 @@ export const championRotationSchema = Joi.object<RiotChampionRotationDto, true>(
   newplayer: championKeys(),
 })
   .unknown()
-  .prefs({ presence: 'required', convert: false });
+  .prefs({
+    presence: 'required',
+    convert: false,
+  });

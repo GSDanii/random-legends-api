@@ -33,10 +33,18 @@ describe('RegisterUserHandler', () => {
   it('stores a USER with a normalised email and a hashed password', async () => {
     const result = await register();
 
-    expect(result).toMatchObject({ email: 'ahri@example.com', username: 'Ahri_9', role: 'USER' });
+    expect(result).toMatchObject({
+      email: 'ahri@example.com',
+      username: 'Ahri_9',
+      role: 'USER',
+    });
     expect(result).not.toHaveProperty('passwordHash');
     expect(users.save).toHaveBeenCalledWith(
-      expect.objectContaining({ id: result.id, passwordHash: 'a-hash', role: 'USER' }),
+      expect.objectContaining({
+        id: result.id,
+        passwordHash: 'a-hash',
+        role: 'USER',
+      }),
     );
   });
 

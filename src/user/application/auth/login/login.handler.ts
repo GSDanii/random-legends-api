@@ -44,6 +44,10 @@ export class LoginHandler implements CommandHandler<LoginCommand, AuthTokens> {
       sessionId: session.id,
       role: user.role,
     });
-    return { accessToken: access.token, refreshToken: token, expiresIn: access.expiresIn };
+    return {
+      accessToken: access.token,
+      refreshToken: token,
+      expiresIn: access.expiresIn,
+    };
   }
 }

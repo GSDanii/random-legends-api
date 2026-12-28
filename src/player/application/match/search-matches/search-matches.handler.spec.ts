@@ -15,7 +15,13 @@ import { SearchMatchesQuery } from './search-matches.query';
 
 describe('SearchMatchesHandler', () => {
   const account = getARiotAccount();
-  const ahri = { id: 'Ahri', name: 'Ahri', title: 'Fox', tags: [], imageUrl: 'a' };
+  const ahri = {
+    id: 'Ahri',
+    name: 'Ahri',
+    title: 'Fox',
+    tags: [],
+    imageUrl: 'a',
+  };
   let accounts: RiotAccountMockRepository;
   let players: RiotPlayerMockRepository;
   let matches: PlayerMatchMockRepository;
@@ -67,7 +73,13 @@ describe('SearchMatchesHandler', () => {
     expect(matches.findByIds).toHaveBeenCalledWith(account, ['new', 'saved']);
     expect(players.getMatch.mock.calls).toEqual([[account, 'new']]);
     expect(matches.save.mock.calls).toEqual([
-      [expect.objectContaining({ id: 'new', userId: 'user-1', puuid: 'puuid-1' })],
+      [
+        expect.objectContaining({
+          id: 'new',
+          userId: 'user-1',
+          puuid: 'puuid-1',
+        }),
+      ],
     ]);
   });
 
@@ -82,7 +94,11 @@ describe('SearchMatchesHandler', () => {
     expect(catalog.describeByKeys.mock.calls).toEqual([[[103, 999]]]);
     expect(found[0]).toEqual({
       id: 'known',
-      champion: { id: 'Ahri', name: 'Ahri', imageUrl: 'a' },
+      champion: {
+        id: 'Ahri',
+        name: 'Ahri',
+        imageUrl: 'a',
+      },
       queueId: 420,
       position: 'MIDDLE',
       win: true,

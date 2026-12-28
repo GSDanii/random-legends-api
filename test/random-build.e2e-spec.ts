@@ -36,7 +36,10 @@ const buildShape = Joi.object<Build, true>({
   }),
   boots: itemShape,
   items: Joi.array().items(itemShape).length(5),
-}).prefs({ presence: 'required', convert: false });
+}).prefs({
+  presence: 'required',
+  convert: false,
+});
 
 const buildFrom = ({ body }: request.Response): Build => Joi.attempt(body, buildShape.required());
 

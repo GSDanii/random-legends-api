@@ -6,11 +6,29 @@ export const userSchema = new EntitySchema<User>({
   target: User,
   tableName: 'users',
   columns: {
-    id: { type: 'uuid', primary: true },
-    email: { type: 'varchar', length: 254 },
-    username: { type: 'varchar', length: 20 },
-    passwordHash: { name: 'password_hash', type: 'text' },
-    role: { type: 'varchar', length: 5 },
-    createdAt: { name: 'created_at', type: 'timestamptz' },
+    id: {
+      type: 'uuid',
+      primary: true,
+    },
+    email: {
+      type: 'varchar',
+      length: 254,
+    },
+    username: {
+      type: 'varchar',
+      length: 20,
+    },
+    passwordHash: {
+      name: 'password_hash',
+      type: 'text',
+    },
+    role: {
+      type: 'varchar',
+      length: 5,
+    },
+    createdAt: {
+      name: 'created_at',
+      type: 'timestamptz',
+    },
   },
 });

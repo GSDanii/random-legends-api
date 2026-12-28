@@ -8,7 +8,10 @@ import type {
   RiotSummonerDto,
 } from '#player/infrastructure/repository/riot-api/riot-api.types';
 
-const options: Joi.ValidationOptions = { presence: 'required', convert: false };
+const options: Joi.ValidationOptions = {
+  presence: 'required',
+  convert: false,
+};
 
 const text = () => Joi.string();
 const count = () => Joi.number().integer();

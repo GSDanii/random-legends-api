@@ -6,7 +6,10 @@ import { Public } from '#shared/infrastructure/decorators/public.decorator';
 import { healthSchema } from './health.schema';
 
 @ApiTags('health')
-@Controller({ path: 'health/ready', version: VERSION_NEUTRAL })
+@Controller({
+  path: 'health/ready',
+  version: VERSION_NEUTRAL,
+})
 export class ReadyController {
   constructor(
     private readonly health: HealthCheckService,
@@ -16,7 +19,10 @@ export class ReadyController {
   @Get()
   @Public()
   @HealthCheck({ swaggerDocumentation: false })
-  @ApiOkResponse({ description: 'Ready to serve requests', schema: healthSchema })
+  @ApiOkResponse({
+    description: 'Ready to serve requests',
+    schema: healthSchema,
+  })
   @ApiProblemResponse(503, 'The database is unreachable')
   check() {
     return this.health.check([() => this.database.pingCheck('database')]);

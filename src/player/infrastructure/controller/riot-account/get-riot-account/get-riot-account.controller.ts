@@ -16,7 +16,10 @@ export class GetRiotAccountController {
   constructor(private readonly getRiotAccount: GetRiotAccountHandler) {}
 
   @Get()
-  @ApiOkResponse({ description: 'The linked account', type: RiotAccountResponse })
+  @ApiOkResponse({
+    description: 'The linked account',
+    type: RiotAccountResponse,
+  })
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'No Riot account is linked')
   async get(@CurrentUser() user: AuthenticatedUser) {

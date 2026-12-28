@@ -45,7 +45,11 @@ describe('Player logs', () => {
       return response.status;
     };
     const link = (platform = 'euw1') =>
-      send('put', ACCOUNT, { gameName: NAME, tagLine: 'EUW', platform });
+      send('put', ACCOUNT, {
+        gameName: NAME,
+        tagLine: 'EUW',
+        platform,
+      });
     const account = `/europe/riot/account/v1/accounts/by-riot-id/${NAME}/EUW`;
     const ids = `/europe/lol/match/v5/matches/by-puuid/${PUUID}/ids?type=ranked&start=0&count=5`;
     riot.reply(
@@ -53,7 +57,11 @@ describe('Player logs', () => {
       { status: 500 },
       { status: 500 },
       {
-        body: { puuid: PUUID, gameName: NAME, tagLine: 'EUW' },
+        body: {
+          puuid: PUUID,
+          gameName: NAME,
+          tagLine: 'EUW',
+        },
       },
     );
     riot.reply(`/euw1/lol/summoner/v4/summoners/by-puuid/${PUUID}`, { body: { puuid: PUUID } });

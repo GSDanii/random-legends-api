@@ -23,7 +23,10 @@ export class LoginController {
   @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({ description: 'A new session', type: TokensResponse })
+  @ApiOkResponse({
+    description: 'A new session',
+    type: TokensResponse,
+  })
   @ApiProblemResponse(400, 'The request is not valid')
   @ApiProblemResponse(401, 'Invalid email or password')
   @ApiProblemResponse(429, 'Too many requests')

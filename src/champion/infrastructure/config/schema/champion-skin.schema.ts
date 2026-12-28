@@ -6,8 +6,17 @@ export const championSkinSchema = new EntitySchema<ChampionSkin>({
   target: ChampionSkin,
   tableName: 'champion_skins',
   columns: {
-    championId: { name: 'champion_id', type: 'text', primary: true },
-    num: { type: 'integer', primary: true },
-    name: { type: 'text' },
+    championId: {
+      name: 'champion_id',
+      type: 'text',
+      primary: true,
+    },
+    num: {
+      type: 'integer',
+      primary: true,
+    },
+    name: {
+      type: 'text',
+    },
   },
 });

@@ -28,7 +28,10 @@ export class ChampionResponse extends ChampionSummaryResponse {
   @ApiProperty({ type: [String] })
   declare readonly enemyTips: string[];
 
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+  })
   declare readonly stats: Record<string, number>;
 
   @ApiProperty({ type: [ChampionSkinResponse] })

@@ -5,14 +5,20 @@ import { Public } from '#shared/infrastructure/decorators/public.decorator';
 import { healthSchema } from './health.schema';
 
 @ApiTags('health')
-@Controller({ path: 'health/live', version: VERSION_NEUTRAL })
+@Controller({
+  path: 'health/live',
+  version: VERSION_NEUTRAL,
+})
 export class LiveController {
   constructor(private readonly health: HealthCheckService) {}
 
   @Get()
   @Public()
   @HealthCheck({ swaggerDocumentation: false })
-  @ApiOkResponse({ description: 'The process is running', schema: healthSchema })
+  @ApiOkResponse({
+    description: 'The process is running',
+    schema: healthSchema,
+  })
   check() {
     return this.health.check([]);
   }

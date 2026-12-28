@@ -4,14 +4,20 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
-export const APP_OPTIONS = { bufferLogs: true, bodyParser: false };
+export const APP_OPTIONS = {
+  bufferLogs: true,
+  bodyParser: false,
+};
 
 export function configureApp(app: NestExpressApplication): void {
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.useBodyParser('json', { limit: '48kb' });
   app.setGlobalPrefix('api', { exclude: ['health/live', 'health/ready'] });
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
   app.enableShutdownHooks();
 
   const config = new DocumentBuilder()

@@ -4,14 +4,29 @@ import { ChampionRotationMockRepository } from '#test/mocks/champion/champion-ro
 import { GetChampionRotationHandler } from './get-champion-rotation.handler';
 
 describe('GetChampionRotationHandler', () => {
-  const annie = { id: 'Annie', name: 'Annie', title: 'the Dark Child', tags: [], imageUrl: 'a' };
-  const sona = { id: 'Sona', name: 'Sona', title: 'Maven', tags: [], imageUrl: 's' };
+  const annie = {
+    id: 'Annie',
+    name: 'Annie',
+    title: 'the Dark Child',
+    tags: [],
+    imageUrl: 'a',
+  };
+  const sona = {
+    id: 'Sona',
+    name: 'Sona',
+    title: 'Maven',
+    tags: [],
+    imageUrl: 's',
+  };
   let catalog: CatalogMockRepository;
   let handler: GetChampionRotationHandler;
 
   beforeEach(() => {
     const rotations = new ChampionRotationMockRepository();
-    rotations.getCurrent.mockResolvedValue({ championKeys: [1], newPlayerChampionKeys: [37] });
+    rotations.getCurrent.mockResolvedValue({
+      championKeys: [1],
+      newPlayerChampionKeys: [37],
+    });
     catalog = new CatalogMockRepository();
     handler = new GetChampionRotationHandler(rotations, new CatalogGetter(catalog));
   });

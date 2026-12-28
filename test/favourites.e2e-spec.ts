@@ -85,9 +85,15 @@ describe('Favourite champions', () => {
     await expect(idsOf(token)).resolves.toEqual(['Annie', 'MonkeyKing', 'Ahri']);
 
     const second = await list(token, '?pageSize=2&page=2').expect(200);
-    expect(second.body).toMatchObject({ items: [{ id: 'Ahri' }], total: 3 });
+    expect(second.body).toMatchObject({
+      items: [{ id: 'Ahri' }],
+      total: 3,
+    });
     const beyond = await list(token, '?page=50').expect(200);
-    expect(beyond.body).toMatchObject({ items: [], total: 3 });
+    expect(beyond.body).toMatchObject({
+      items: [],
+      total: 3,
+    });
 
     await database.query(`UPDATE favourite_champions SET created_at = '2026-01-01'`);
     await expect(idsOf(token)).resolves.toEqual(['Ahri', 'Annie', 'MonkeyKing']);
@@ -117,7 +123,10 @@ describe('Favourite champions', () => {
     await add(token, 'Ahri').expect(204);
 
     const others = await list(bob).expect(200);
-    expect(others.body).toMatchObject({ items: [], total: 0 });
+    expect(others.body).toMatchObject({
+      items: [],
+      total: 0,
+    });
     await remove(bob, 'Ahri').expect(204);
 
     await expect(idsOf(token)).resolves.toEqual(['Ahri']);

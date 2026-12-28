@@ -24,7 +24,11 @@ interface PageBody {
 const fixedId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const cursorFor = (list: string) =>
   Buffer.from(
-    JSON.stringify({ list, createdAt: '2026-01-01T00:00:00.000Z', id: MISSING_ID }),
+    JSON.stringify({
+      list,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      id: MISSING_ID,
+    }),
   ).toString('base64url');
 
 describe('Comments', () => {
@@ -52,7 +56,10 @@ describe('Comments', () => {
     const response = await server()
       .post(POSTS)
       .set('Authorization', bearer(alice))
-      .send({ title: 'Mid lane', body: 'Farm and roam.' })
+      .send({
+        title: 'Mid lane',
+        body: 'Farm and roam.',
+      })
       .expect(201);
     return (response.body as { id: string }).id;
   };
@@ -124,7 +131,10 @@ describe('Comments', () => {
         items: [
           {
             id,
-            author: { id: bobId, username: 'bob' },
+            author: {
+              id: bobId,
+              username: 'bob',
+            },
             body: '<b>Nice</b>',
             createdAt: expect.any(String) as string,
           },
@@ -140,8 +150,20 @@ describe('Comments', () => {
     it.each([
       ['validation_failed', {}],
       ['validation_failed', { body: 1 }],
-      ['validation_failed', { body: 'Nice', authorId: MISSING_ID }],
-      ['validation_failed', { body: 'Nice', postId: MISSING_ID }],
+      [
+        'validation_failed',
+        {
+          body: 'Nice',
+          authorId: MISSING_ID,
+        },
+      ],
+      [
+        'validation_failed',
+        {
+          body: 'Nice',
+          postId: MISSING_ID,
+        },
+      ],
       ['invalid_comment_body', { body: '' }],
       ['invalid_comment_body', { body: '   ' }],
       ['invalid_comment_body', { body: 'a'.repeat(1001) }],
@@ -236,7 +258,10 @@ describe('Comments', () => {
     });
 
     it('answers an empty page for a post without comments', async () => {
-      await expect(page(post)).resolves.toEqual({ items: [], nextCursor: null });
+      await expect(page(post)).resolves.toEqual({
+        items: [],
+        nextCursor: null,
+      });
     });
 
     it.each([1, 2, 3])(

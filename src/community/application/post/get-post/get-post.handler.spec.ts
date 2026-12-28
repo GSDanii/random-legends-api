@@ -29,15 +29,24 @@ describe('GetPostHandler', () => {
   });
 
   it('adds the author and the build, keeping the order of the items', async () => {
-    const build = { championId: 'Ahri', itemIds: [2, 1] };
+    const build = {
+      championId: 'Ahri',
+      itemIds: [2, 1],
+    };
     posts.get.mockResolvedValue(getAPost({ build, commentCount: 4 }));
 
     const result = await handler.handle(new GetPostQuery(POST_ID));
 
     expect(posts.get).toHaveBeenCalledWith(POST_ID);
     expect(result).toMatchObject({
-      author: { id: 'author-id', username: 'alice' },
-      build: { champion: { name: 'Name Ahri' }, items: [{ id: 2 }, { id: 1 }] },
+      author: {
+        id: 'author-id',
+        username: 'alice',
+      },
+      build: {
+        champion: { name: 'Name Ahri' },
+        items: [{ id: 2 }, { id: 1 }],
+      },
       commentCount: 4,
     });
   });

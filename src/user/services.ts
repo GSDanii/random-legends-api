@@ -20,8 +20,14 @@ export const services = (env: Env): FactoryProvider[] => [
     inject: [UserRepository],
     useFactory: (...deps: ConstructorParameters<typeof UserGetter>) => new UserGetter(...deps),
   },
-  { provide: PasswordHasher, useFactory: () => new Argon2PasswordHasher() },
-  { provide: RefreshTokenGenerator, useFactory: () => new CryptoRefreshTokenGenerator() },
+  {
+    provide: PasswordHasher,
+    useFactory: () => new Argon2PasswordHasher(),
+  },
+  {
+    provide: RefreshTokenGenerator,
+    useFactory: () => new CryptoRefreshTokenGenerator(),
+  },
   {
     provide: AccessTokenManager,
     useFactory: () =>

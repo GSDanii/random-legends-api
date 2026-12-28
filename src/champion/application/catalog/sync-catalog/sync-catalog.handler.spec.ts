@@ -43,7 +43,10 @@ describe('SyncCatalogHandler', () => {
         getAPublishedItem(4005, { restricted: true }),
         getAPublishedItem(4006, { buildsInto: [3031] }),
         getAPublishedItem(4007, { gold: 1999 }),
-        getAPublishedItem(1001, { gold: 300, tags: ['Boots'] }),
+        getAPublishedItem(1001, {
+          gold: 300,
+          tags: ['Boots'],
+        }),
         getAPublishedItem(4008, { gold: 2000 }),
       ],
     });
@@ -58,11 +61,19 @@ describe('SyncCatalogHandler', () => {
     expect(published.getCatalog).toHaveBeenCalledWith('2.0.0');
     expect(saveCatalog.execute).toHaveBeenCalledWith(
       {
-        sync: { id: true, version: '2.0.0', syncedAt: now },
+        sync: {
+          id: true,
+          version: '2.0.0',
+          syncedAt: now,
+        },
         champions: [champion],
-        items: [{ id: 3006, kind: 'BOOTS' }, ...usable].map(
-          (item) => expect.objectContaining(item) as object,
-        ),
+        items: [
+          {
+            id: 3006,
+            kind: 'BOOTS',
+          },
+          ...usable,
+        ].map((item) => expect.objectContaining(item) as object),
       },
       null,
     );
@@ -71,7 +82,10 @@ describe('SyncCatalogHandler', () => {
   it('does not download a version it already has', async () => {
     catalog.getVersion.mockResolvedValue('2.0.0');
 
-    await expect(handler.handle()).resolves.toEqual({ status: 'unchanged', version: '2.0.0' });
+    await expect(handler.handle()).resolves.toEqual({
+      status: 'unchanged',
+      version: '2.0.0',
+    });
     expect(published.getCatalog).not.toHaveBeenCalled();
     expect(saveCatalog.execute).not.toHaveBeenCalled();
   });
@@ -80,14 +94,29 @@ describe('SyncCatalogHandler', () => {
     catalog.getVersion.mockResolvedValue('1.0.0');
     saveCatalog.execute.mockResolvedValue('3.0.0');
 
-    await expect(handler.handle()).resolves.toEqual({ status: 'unchanged', version: '3.0.0' });
+    await expect(handler.handle()).resolves.toEqual({
+      status: 'unchanged',
+      version: '3.0.0',
+    });
     expect(saveCatalog.execute).toHaveBeenCalledWith(expect.anything(), '1.0.0');
   });
 
   it.each([
     ['no champions', { champions: [], items }],
-    ['no boots', { champions: [champion], items: items.slice(1) }],
-    ['four legendary items', { champions: [champion], items: items.slice(0, 5) }],
+    [
+      'no boots',
+      {
+        champions: [champion],
+        items: items.slice(1),
+      },
+    ],
+    [
+      'four legendary items',
+      {
+        champions: [champion],
+        items: items.slice(0, 5),
+      },
+    ],
   ])('rejects a catalog with %s', async (_case, incomplete) => {
     published.getCatalog.mockResolvedValue(incomplete);
 

@@ -19,7 +19,10 @@ export class CreateCommentController {
   constructor(private readonly createComment: CreateCommentHandler) {}
 
   @Post()
-  @ApiCreatedResponse({ description: 'The id of the new comment', type: CreatedResponse })
+  @ApiCreatedResponse({
+    description: 'The id of the new comment',
+    type: CreatedResponse,
+  })
   @ApiProblemResponse(400, 'The request is not valid')
   @ApiProblemResponse(401, 'A valid access token is required')
   @ApiProblemResponse(404, 'The post does not exist')

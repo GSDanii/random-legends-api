@@ -43,7 +43,12 @@ describe('Catalog synchronisation', () => {
   it('stores champions, skins and usable items', async () => {
     await expect(sync()).resolves.toEqual({
       ok: true,
-      value: { status: 'synced', version: '1.0.0', champions: 4, items: 6 },
+      value: {
+        status: 'synced',
+        version: '1.0.0',
+        champions: 4,
+        items: 6,
+      },
     });
 
     const [champions, skins, items] = await snapshot();
@@ -55,7 +60,10 @@ describe('Catalog synchronisation', () => {
     const before = await snapshot();
     dataDragon.requests.length = 0;
 
-    await expect(sync()).resolves.toMatchObject({ ok: true, value: { status: 'unchanged' } });
+    await expect(sync()).resolves.toMatchObject({
+      ok: true,
+      value: { status: 'unchanged' },
+    });
     expect(await snapshot()).toEqual(before);
     expect(dataDragon.requests).toEqual(['/api/versions.json']);
   });
@@ -67,14 +75,23 @@ describe('Catalog synchronisation', () => {
     delete dataDragon.data.items['3035'];
     dataDragon.data.items['3036'] = item('Dominik');
 
-    await expect(sync()).resolves.toMatchObject({ ok: true, value: { version: '1.1.0' } });
+    await expect(sync()).resolves.toMatchObject({
+      ok: true,
+      value: { version: '1.1.0' },
+    });
 
     await expect(database.query('SELECT id FROM champions ORDER BY id')).resolves.toHaveLength(4);
     await expect(
       database.query('SELECT id, available FROM items WHERE id IN (3035, 3036) ORDER BY id'),
     ).resolves.toEqual([
-      { id: 3035, available: false },
-      { id: 3036, available: true },
+      {
+        id: 3035,
+        available: false,
+      },
+      {
+        id: 3036,
+        available: true,
+      },
     ]);
   });
 
@@ -109,7 +126,10 @@ describe('Catalog synchronisation', () => {
 
     const outcome = await sync();
 
-    expect(outcome).toMatchObject({ ok: false, error: { code: 'catalog_source_unavailable' } });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { code: 'catalog_source_unavailable' },
+    });
     expect(timeout).toHaveBeenCalledWith(15_000);
     timeout.mockRestore();
   });
@@ -119,7 +139,10 @@ describe('Catalog synchronisation', () => {
     const before = await snapshot();
     dataDragon.version = '1.1.0';
     dataDragon.data.items['3031'] = item('Edge', {
-      gold: { total: 3_000_000_000, purchasable: true },
+      gold: {
+        total: 3_000_000_000,
+        purchasable: true,
+      },
     });
 
     await expect(sync()).rejects.toThrow('out of range');
@@ -135,7 +158,10 @@ describe('Catalog synchronisation', () => {
 
     await expect(sync()).resolves.toEqual({
       ok: true,
-      value: { status: 'unchanged', version: '3.0.0' },
+      value: {
+        status: 'unchanged',
+        version: '3.0.0',
+      },
     });
     await expect(database.query('SELECT version FROM catalog_sync')).resolves.toEqual([
       { version: '3.0.0' },

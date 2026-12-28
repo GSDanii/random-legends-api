@@ -5,7 +5,10 @@ export class SearchChampionsRequest {
   @ApiPropertyOptional({ enum: ChampionTag })
   declare readonly tag?: ChampionTag | undefined;
 
-  @ApiPropertyOptional({ type: String, maxLength: 50 })
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 50,
+  })
   declare readonly search?: string | undefined;
 
   @ApiPropertyOptional({
@@ -16,6 +19,11 @@ export class SearchChampionsRequest {
   })
   declare readonly page: number;
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100, default: 20 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
   declare readonly pageSize: number;
 }

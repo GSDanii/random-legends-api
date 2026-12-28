@@ -16,7 +16,10 @@ export class SearchChampionsController {
 
   @Get()
   @Public()
-  @ApiOkResponse({ description: 'Champions sorted by name', type: ChampionPageResponse })
+  @ApiOkResponse({
+    description: 'Champions sorted by name',
+    type: ChampionPageResponse,
+  })
   @ApiProblemResponse(400, 'A query parameter is not valid')
   async list(
     @Query(new JoiRequestQueryParamValidationPipe(searchChampionsSchema))
@@ -25,6 +28,11 @@ export class SearchChampionsController {
     const { items, total } = await this.searchChampions.handle(
       new SearchChampionsQuery(query.page, query.pageSize, query.tag, query.search),
     );
-    return { items, page: query.page, pageSize: query.pageSize, total };
+    return {
+      items,
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+    };
   }
 }

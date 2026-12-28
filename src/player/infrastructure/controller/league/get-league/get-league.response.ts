@@ -8,7 +8,11 @@ export class LeagueEntryResponse {
   @ApiProperty({ example: 'GOLD' })
   declare readonly tier: string;
 
-  @ApiProperty({ type: String, nullable: true, example: 'II' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'II',
+  })
   declare readonly division: string | null;
 
   @ApiProperty()

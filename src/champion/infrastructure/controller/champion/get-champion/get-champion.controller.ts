@@ -13,7 +13,10 @@ export class GetChampionController {
 
   @Get()
   @Public()
-  @ApiOkResponse({ description: 'The champion', type: ChampionResponse })
+  @ApiOkResponse({
+    description: 'The champion',
+    type: ChampionResponse,
+  })
   @ApiProblemResponse(404, 'The champion does not exist')
   async get(@Param('id') id: string) {
     return this.getChampion.handle(new GetChampionQuery(id));

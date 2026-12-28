@@ -15,13 +15,20 @@ export class MatchResponse {
   @ApiProperty({ example: 'EUW1_7000000000' })
   declare readonly id: string;
 
-  @ApiProperty({ type: MatchChampionResponse, nullable: true })
+  @ApiProperty({
+    type: MatchChampionResponse,
+    nullable: true,
+  })
   declare readonly champion: MatchChampionResponse | null;
 
   @ApiProperty()
   declare readonly queueId: number;
 
-  @ApiProperty({ type: String, nullable: true, example: 'MIDDLE' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'MIDDLE',
+  })
   declare readonly position: string | null;
 
   @ApiProperty()

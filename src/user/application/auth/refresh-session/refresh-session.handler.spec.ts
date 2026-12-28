@@ -20,10 +20,16 @@ describe('RefreshSessionHandler', () => {
   beforeEach(() => {
     rotateRefreshToken = new RotateRefreshTokenMockTransactionalService();
     const refreshTokens = new RefreshTokenGeneratorMockService();
-    refreshTokens.generate.mockReturnValue({ token: 'refresh-2', hash: 'hash-2' });
+    refreshTokens.generate.mockReturnValue({
+      token: 'refresh-2',
+      hash: 'hash-2',
+    });
     refreshTokens.hash.mockImplementation((token: string) => `hash-of-${token}`);
     accessTokens = new AccessTokenManagerMockService();
-    accessTokens.issue.mockResolvedValue({ token: 'access-2', expiresIn: 900 });
+    accessTokens.issue.mockResolvedValue({
+      token: 'access-2',
+      expiresIn: 900,
+    });
     handler = new RefreshSessionHandler(rotateRefreshToken, refreshTokens, accessTokens);
   });
 

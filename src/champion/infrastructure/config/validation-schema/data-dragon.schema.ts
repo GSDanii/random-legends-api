@@ -28,7 +28,10 @@ interface ItemEntry {
   requiredAlly?: string;
 }
 
-const options: Joi.ValidationOptions = { presence: 'required', convert: false };
+const options: Joi.ValidationOptions = {
+  presence: 'required',
+  convert: false,
+};
 
 const text = () => Joi.string().allow('');
 const texts = () => Joi.array().items(text());
@@ -76,7 +79,10 @@ export const championsFileSchema = Joi.object<{ data: Record<string, ChampionEnt
 
 const itemSchema = Joi.object<ItemEntry>({
   name: text(),
-  gold: Joi.object({ total: Joi.number().integer(), purchasable: Joi.boolean() }).unknown(),
+  gold: Joi.object({
+    total: Joi.number().integer(),
+    purchasable: Joi.boolean(),
+  }).unknown(),
   tags: texts(),
   maps: recordOf(Joi.boolean()),
   from: Joi.array().items(numericText()).default([]).optional(),

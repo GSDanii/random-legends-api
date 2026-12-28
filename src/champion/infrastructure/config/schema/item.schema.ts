@@ -6,10 +6,22 @@ export const itemSchema = new EntitySchema<Item>({
   target: Item,
   tableName: 'items',
   columns: {
-    id: { type: 'integer', primary: true },
-    name: { type: 'text' },
-    gold: { type: 'integer' },
-    kind: { type: 'varchar', length: 9 },
-    available: { type: 'boolean' },
+    id: {
+      type: 'integer',
+      primary: true,
+    },
+    name: {
+      type: 'text',
+    },
+    gold: {
+      type: 'integer',
+    },
+    kind: {
+      type: 'varchar',
+      length: 9,
+    },
+    available: {
+      type: 'boolean',
+    },
   },
 });

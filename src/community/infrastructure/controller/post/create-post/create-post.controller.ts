@@ -20,7 +20,10 @@ export class CreatePostController {
   constructor(private readonly createPost: CreatePostHandler) {}
 
   @Post()
-  @ApiCreatedResponse({ description: 'The id of the new post', type: CreatedResponse })
+  @ApiCreatedResponse({
+    description: 'The id of the new post',
+    type: CreatedResponse,
+  })
   @ApiProblemResponse(400, 'The request, the champion or an item is not valid')
   @ApiProblemResponse(401, 'A valid access token is required')
   async create(

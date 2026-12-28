@@ -28,7 +28,11 @@ const cursorSchema = Joi.object<{ list: string; createdAt: string; id: string },
   list: Joi.string(),
   createdAt: textThat(isUtcInstant),
   id: textThat(isUuid),
-}).prefs({ presence: 'required', convert: false, stripUnknown: true });
+}).prefs({
+  presence: 'required',
+  convert: false,
+  stripUnknown: true,
+});
 
 export function encodeCursor(list: string, { createdAt, id }: PageCursor): string {
   const payload = { list, createdAt: createdAt.toISOString(), id };
@@ -41,7 +45,10 @@ export function decodeCursor(list: string, cursor: string | undefined): PageCurs
   if (decoded.error || decoded.value.list !== list) {
     throw new InvalidCursorException();
   }
-  return { createdAt: new Date(decoded.value.createdAt), id: decoded.value.id };
+  return {
+    createdAt: new Date(decoded.value.createdAt),
+    id: decoded.value.id,
+  };
 }
 
 function parse(cursor: string): Json {

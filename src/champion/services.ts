@@ -23,7 +23,10 @@ export const services: Provider[] = [
     useFactory: (...deps: ConstructorParameters<typeof ChampionGetter>) =>
       new ChampionGetter(...deps),
   },
-  { provide: RandomNumberGenerator, useFactory: () => new CryptoRandomNumberGenerator() },
+  {
+    provide: RandomNumberGenerator,
+    useFactory: () => new CryptoRandomNumberGenerator(),
+  },
   {
     provide: RandomBuildGenerator,
     inject: [RandomNumberGenerator],

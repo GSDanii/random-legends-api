@@ -51,7 +51,10 @@ export class PostViewBuilder {
 
     return ({ authorId, build, id, title, body, ...rest }: PostRecord): PostView => ({
       id,
-      author: { id: authorId, username: getOrFail(usernames, authorId) },
+      author: {
+        id: authorId,
+        username: getOrFail(usernames, authorId),
+      },
       title,
       body,
       build: build && {

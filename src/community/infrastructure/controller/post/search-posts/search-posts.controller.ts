@@ -20,7 +20,10 @@ export class SearchPostsController {
 
   @Get()
   @Public()
-  @ApiOkResponse({ description: 'The most recent posts first', type: PostPageResponse })
+  @ApiOkResponse({
+    description: 'The most recent posts first',
+    type: PostPageResponse,
+  })
   @ApiProblemResponse(400, 'A query parameter or the cursor is not valid')
   async list(
     @Query(new JoiRequestQueryParamValidationPipe(searchPostsSchema))

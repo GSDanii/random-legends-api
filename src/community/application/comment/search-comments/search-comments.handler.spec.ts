@@ -29,11 +29,17 @@ describe('SearchCommentsHandler', () => {
   it('asks for one row more and points the next page after the last one shown', async () => {
     const page = await handler.handle(new SearchCommentsQuery(POST_ID, 2));
 
-    expect(comments.matching).toHaveBeenCalledWith({ postId: POST_ID, limit: 3 });
+    expect(comments.matching).toHaveBeenCalledWith({
+      postId: POST_ID,
+      limit: 3,
+    });
     expect(page.items.map(({ id }) => id)).toEqual(['a', 'b']);
     expect(page.items[0]).toEqual({
       id: 'a',
-      author: { id: 'commenter-id', username: 'alice' },
+      author: {
+        id: 'commenter-id',
+        username: 'alice',
+      },
       body: 'Nice',
       createdAt,
     });

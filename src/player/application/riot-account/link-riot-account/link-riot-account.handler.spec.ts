@@ -28,7 +28,10 @@ describe('LinkRiotAccountHandler', () => {
   it('links the account as Riot writes it', async () => {
     await link();
 
-    expect(players.existsOnPlatform).toHaveBeenCalledWith({ puuid: 'puuid-1', platform: 'kr' });
+    expect(players.existsOnPlatform).toHaveBeenCalledWith({
+      puuid: 'puuid-1',
+      platform: 'kr',
+    });
     expect(linkAccount.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
@@ -46,7 +49,10 @@ describe('LinkRiotAccountHandler', () => {
     await link(' hide on bush ');
 
     expect(linkAccount.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ gameName: 'hide on bush', tagLine: 'kr1' }),
+      expect.objectContaining({
+        gameName: 'hide on bush',
+        tagLine: 'kr1',
+      }),
     );
   });
 

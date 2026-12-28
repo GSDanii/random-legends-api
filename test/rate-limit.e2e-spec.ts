@@ -23,6 +23,9 @@ describe('Rate limit', () => {
       .expect(429)
       .expect('Content-Type', /application\/problem\+json/);
 
-    expect(response.body).toMatchObject({ status: 429, code: 'too_many_requests' });
+    expect(response.body).toMatchObject({
+      status: 429,
+      code: 'too_many_requests',
+    });
   });
 });

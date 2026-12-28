@@ -5,7 +5,10 @@ import { SearchChampionsQuery } from './search-champions.query';
 
 describe('SearchChampionsHandler', () => {
   it('returns the page matching the criteria', async () => {
-    const page = { items: [], total: 0 };
+    const page = {
+      items: [],
+      total: 0,
+    };
     const champions = new ChampionMockRepository();
     champions.matching.mockResolvedValue(page);
     const handler = new SearchChampionsHandler(champions);

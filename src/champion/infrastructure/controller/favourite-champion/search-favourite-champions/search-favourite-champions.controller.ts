@@ -33,6 +33,11 @@ export class SearchFavouriteChampionsController {
     const { items, total } = await this.searchFavourites.handle(
       new SearchFavouriteChampionsQuery(user.userId, query.page, query.pageSize),
     );
-    return { items, page: query.page, pageSize: query.pageSize, total };
+    return {
+      items,
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+    };
   }
 }
