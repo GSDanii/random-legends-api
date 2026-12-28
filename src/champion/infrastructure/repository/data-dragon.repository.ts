@@ -1,5 +1,7 @@
 import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
+import { Rune } from '#champion/domain/entity/rune.entity';
+import { SummonerSpell } from '#champion/domain/entity/summoner-spell.entity';
 import type {
   PublishedCatalog,
   PublishedCatalogRepository,
@@ -7,14 +9,18 @@ import type {
 import {
   championsFileSchema,
   itemsFileSchema,
+  runeStylesFileSchema,
+  spellsFileSchema,
   versionsSchema,
 } from '#champion/infrastructure/config/validation-schema/data-dragon.schema';
 import type { DataDragonWrapper } from '#shared/infrastructure/wrapper/data-dragon-wrapper';
 
 const SUMMONERS_RIFT_MAP = '11';
 
-const dataPath = (version: string, file: 'championFull.json' | 'item.json') =>
-  `/cdn/${version}/data/en_US/${file}`;
+const dataPath = (
+  version: string,
+  file: 'championFull.json' | 'item.json' | 'summoner.json' | 'runesReforged.json',
+) => `/cdn/${version}/data/en_US/${file}`;
 
 export class DataDragonRepository implements PublishedCatalogRepository {
   constructor(private readonly dataDragon: DataDragonWrapper) {}
@@ -25,9 +31,11 @@ export class DataDragonRepository implements PublishedCatalogRepository {
   }
 
   async getCatalog(version: string): Promise<PublishedCatalog> {
-    const [champions, items] = await Promise.all([
+    const [champions, items, spells, runeStyles] = await Promise.all([
       this.dataDragon.get(dataPath(version, 'championFull.json'), championsFileSchema),
       this.dataDragon.get(dataPath(version, 'item.json'), itemsFileSchema),
+      this.dataDragon.get(dataPath(version, 'summoner.json'), spellsFileSchema),
+      this.dataDragon.get(dataPath(version, 'runesReforged.json'), runeStylesFileSchema),
     ]);
 
     return {
@@ -62,6 +70,13 @@ export class DataDragonRepository implements PublishedCatalogRepository {
         consumable: item.consumed || item.tags.includes('Consumable'),
         restricted: item.requiredChampion !== undefined || item.requiredAlly !== undefined,
       })),
+      spells: Object.values(spells.data).map((spell) =>
+        SummonerSpell.create(spell.key, spell.name, spell.image.full),
+      ),
+      // The styles go along with their runes: their ids do not collide.
+      runes: runeStyles
+        .flatMap((style) => [style, ...style.slots.flatMap((slot) => slot.runes)])
+        .map(({ id, name, icon }) => Rune.create(id, name, icon)),
     };
   }
 }

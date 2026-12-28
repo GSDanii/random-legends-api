@@ -28,19 +28,28 @@ export class SyncCatalogHandler implements CommandHandler<SyncCatalogCommand, Sy
   async handle(): Promise<SyncReport> {
     const version = await this.published.getLatestVersion();
     const previous = await this.catalog.getVersion();
-    if (previous === version) return { status: 'unchanged', version };
+    // A catalog saved before it had spells and runes is downloaded again.
+    if (previous === version && (await this.catalog.hasSpellsAndRunes())) {
+      return { status: 'unchanged', version };
+    }
 
     // Downloaded before the transaction, so no lock is held while waiting for the network.
     const download = await this.published.getCatalog(version);
-    const { champions } = download;
+    const { champions, spells, runes } = download;
     const items = download.items.flatMap((item) => Item.fromPublished(item) ?? []);
     const boots = items.filter((item) => item.kind === ItemKind.Boots).length;
-    if (champions.length === 0 || boots === 0 || items.length - boots < LEGENDARY_ITEMS_PER_BUILD) {
+    if (
+      champions.length === 0 ||
+      boots === 0 ||
+      items.length - boots < LEGENDARY_ITEMS_PER_BUILD ||
+      spells.length === 0 ||
+      runes.length === 0
+    ) {
       throw new CatalogIncompleteException();
     }
 
     const other = await this.saveCatalog.execute(
-      { sync: CatalogSync.create(version, new Date()), champions, items },
+      { sync: CatalogSync.create(version, new Date()), champions, items, spells, runes },
       previous,
     );
     if (other !== null)

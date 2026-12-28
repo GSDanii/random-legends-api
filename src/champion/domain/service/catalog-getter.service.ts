@@ -1,7 +1,7 @@
 import type {
   CatalogEntries,
   CatalogRepository,
-  ItemPicture,
+  CatalogPicture,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
 
@@ -19,7 +19,15 @@ export class CatalogGetter {
     return await this.catalog.getChampionsByKeys(keys);
   }
 
-  async getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, ItemPicture>> {
+  async getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
     return await this.catalog.getItemPictures(ids);
+  }
+
+  async getSpellPictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
+    return await this.catalog.getSpellPictures(ids);
+  }
+
+  async getRunePictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
+    return await this.catalog.getRunePictures(ids);
   }
 }
