@@ -174,7 +174,10 @@ export default defineConfig(
     files: ['src/**/*-wrapper.ts', 'src/**/*.module.ts'],
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
-  restrict(['src/shared/**/*.ts'], boundary('^#(champion|user|community|test|/commands)/')),
+  restrict(
+    ['src/shared/**/*.ts'],
+    boundary(`^#(${[...contexts, 'test', '/commands'].join('|')})/`),
+  ),
   layer(['src/shared/domain/**/*.ts'], ['shared/domain/'], ['infrastructure']),
   ...contexts.flatMap(contextRules),
   {
