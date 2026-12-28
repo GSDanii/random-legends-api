@@ -7,6 +7,7 @@ import { PersistenceModule } from '#/building-blocks/infrastructure/persistence.
 import { SystemClock } from '#/building-blocks/infrastructure/system-clock';
 import { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
 import type { Env } from '#/config/env';
+import { USER_DIRECTORY } from './application/contracts/user-directory';
 import { LoginHandler } from './application/commands/login.handler';
 import { LogoutHandler } from './application/commands/logout.handler';
 import { RefreshSessionHandler } from './application/commands/refresh-session.handler';
@@ -22,6 +23,7 @@ import { refreshTokenSchema } from './infrastructure/persistence/refresh-token.o
 import { sessionSchema } from './infrastructure/persistence/session.orm-entity';
 import { TypeOrmCurrentUserFinder } from './infrastructure/persistence/typeorm-current-user.finder';
 import { TypeOrmSessionRepository } from './infrastructure/persistence/typeorm-session.repository';
+import { TypeOrmUserDirectory } from './infrastructure/persistence/typeorm-user-directory';
 import { TypeOrmUserRepository } from './infrastructure/persistence/typeorm-user.repository';
 import { userSchema } from './infrastructure/persistence/user.orm-entity';
 import { Argon2PasswordHasher } from './infrastructure/security/argon2-password-hasher';
@@ -47,7 +49,13 @@ export class IdentityAccessModule {
         LogoutController,
         CurrentUserController,
       ],
+      exports: [USER_DIRECTORY],
       providers: [
+        {
+          provide: USER_DIRECTORY,
+          inject: [TypeOrmUnitOfWork],
+          useFactory: (unitOfWork: TypeOrmUnitOfWork) => new TypeOrmUserDirectory(unitOfWork),
+        },
         {
           provide: JwtAccessTokens,
           useFactory: () =>

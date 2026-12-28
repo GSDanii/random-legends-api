@@ -13,7 +13,7 @@ export interface UserState {
 }
 
 export class User {
-  private constructor(private readonly state: UserState) {}
+  private constructor(private state: UserState) {}
 
   static create(input: {
     email: Email;
@@ -45,6 +45,11 @@ export class User {
 
   get role(): UserRole {
     return this.state.role;
+  }
+
+  /** Nothing changes for one who already is. */
+  promoteToAdmin(): void {
+    this.state = { ...this.state, role: 'ADMIN' };
   }
 
   toState(): UserState {

@@ -27,12 +27,20 @@ describe('OpenAPI document', () => {
     ['get', '/api/v1/users/me/favourite-champions', ['200', '400', '401']],
     ['put', '/api/v1/users/me/favourite-champions/{id}', ['204', '401', '404']],
     ['delete', '/api/v1/users/me/favourite-champions/{id}', ['204', '401']],
+    ['get', '/api/v1/posts', ['200', '400']],
+    ['post', '/api/v1/posts', ['201', '400', '401']],
+    ['get', '/api/v1/posts/{id}', ['200', '404']],
+    ['put', '/api/v1/posts/{id}', ['204', '400', '401', '403', '404']],
+    ['delete', '/api/v1/posts/{id}', ['204', '401', '403', '404']],
+    ['get', '/api/v1/posts/{id}/comments', ['200', '400', '404']],
+    ['post', '/api/v1/posts/{id}/comments', ['201', '400', '401', '404']],
+    ['delete', '/api/v1/comments/{id}', ['204', '401', '403', '404']],
   ])('documents %s %s', (method, path, statuses) => {
     const responses = paths[path]?.[method]?.responses ?? {};
 
     expect(Object.keys(responses).sort()).toEqual(statuses);
     for (const status of statuses.filter((code) => code !== '204')) {
-      const type = status === '200' ? 'application/json' : 'application/problem+json';
+      const type = status.startsWith('2') ? 'application/json' : 'application/problem+json';
       expect(responses[status]?.content?.[type]?.schema).toBeDefined();
     }
   });

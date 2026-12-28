@@ -63,6 +63,17 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Makes a registered user an administrator: `docker compose run --rm promote <email>`.
+  promote:
+    <<: *app
+    profiles: [tools]
+    pull_policy: never
+    entrypoint: ['node', 'dist/user-promote.js']
+    environment: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   api:
     <<: *app
     pull_policy: never

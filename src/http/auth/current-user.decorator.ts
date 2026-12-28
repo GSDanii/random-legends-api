@@ -4,7 +4,7 @@ import type { Request } from 'express';
 export interface AuthenticatedUser {
   readonly userId: string;
   readonly sessionId: string;
-  readonly role: string;
+  readonly role: 'USER' | 'ADMIN';
 }
 
 export type AuthenticatedRequest = Request & { user?: AuthenticatedUser };

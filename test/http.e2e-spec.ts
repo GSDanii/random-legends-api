@@ -31,7 +31,7 @@ describe('HTTP conventions', () => {
 
   it.each([
     ['malformed JSON', '{"a":', 400, 'bad_request'],
-    ['an oversized body', JSON.stringify({ a: 'x'.repeat(20_000) }), 413, 'payload_too_large'],
+    ['an oversized body', JSON.stringify({ a: 'x'.repeat(60_000) }), 413, 'payload_too_large'],
   ])('rejects %s with a problem document', async (_case, body, status, code) => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/nope')

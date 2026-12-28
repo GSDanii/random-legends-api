@@ -45,3 +45,30 @@ export async function withNewVersionAfterEachQuery(
     await publish(synced?.version);
   }
 }
+
+/** Deletes the row in a transaction that commits once the request is waiting for it. */
+export async function whileBeingDeleted<T>(
+  dataSource: DataSource,
+  table: 'posts' | 'comments',
+  id: string,
+  send: () => Promise<T>,
+): Promise<T> {
+  const runner = dataSource.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    await runner.query(`DELETE FROM ${table} WHERE id = $1`, [id]);
+    const pending = send();
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      const waiting = await dataSource.query<unknown[]>(
+        `SELECT 1 FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      if (waiting.length > 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await runner.commitTransaction();
+    return await pending;
+  } finally {
+    await runner.release();
+  }
+}

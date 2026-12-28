@@ -22,6 +22,10 @@ export class TypeOrmUserRepository implements UserRepository {
     }
   }
 
+  async saveRole(user: User): Promise<void> {
+    await this.users.update({ id: user.id }, { role: user.role });
+  }
+
   async findByEmail(email: string): Promise<User | undefined> {
     const record = await this.users.findOneBy({ email });
     return record ? User.rehydrate(record) : undefined;

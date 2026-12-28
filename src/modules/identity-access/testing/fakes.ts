@@ -64,6 +64,11 @@ export class InMemoryUsers implements UserRepository {
     return Promise.resolve();
   }
 
+  saveRole(user: User): Promise<void> {
+    this.store.users.set(user.id, user.toState());
+    return Promise.resolve();
+  }
+
   findByEmail(email: string): Promise<User | undefined> {
     const state = [...this.store.users.values()].find((user) => user.email === email);
     return Promise.resolve(state && User.rehydrate(state));

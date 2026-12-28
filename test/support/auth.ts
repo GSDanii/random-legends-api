@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { z } from 'zod';
 
 export const PASSWORD = 'correct-horse-battery';
@@ -30,3 +31,13 @@ export function authClient(app: NestExpressApplication) {
 }
 
 export const tokensFrom = (body: unknown) => tokensSchema.parse(body);
+
+/** Registers `<username>@example.com` with that role and logs it in. */
+export async function signUp(app: NestExpressApplication, username: string, role = 'USER') {
+  const auth = authClient(app);
+  const email = `${username}@example.com`;
+  await auth.register(email, username).expect(201);
+  await app.get(DataSource).query('UPDATE users SET role = $2 WHERE email = $1', [email, role]);
+  const response = await auth.login(email).expect(200);
+  return tokensFrom(response.body);
+}

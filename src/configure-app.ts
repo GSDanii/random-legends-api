@@ -11,7 +11,8 @@ export const APP_OPTIONS = { bufferLogs: true, bodyParser: false };
 export function configureApp(app: NestExpressApplication): void {
   app.useLogger(app.get(Logger));
   app.use(helmet());
-  app.useBodyParser('json', { limit: '16kb' });
+  // Room for the longest post even if the client escapes every character.
+  app.useBodyParser('json', { limit: '48kb' });
   app.setGlobalPrefix('api', { exclude: ['health/live', 'health/ready'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.enableShutdownHooks();

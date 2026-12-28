@@ -45,3 +45,9 @@ export class InvalidRefreshTokenError extends AppError {
     super('unauthorized', 'invalid_refresh_token', 'The refresh token is not valid');
   }
 }
+
+export class UserNotFoundError extends AppError {
+  constructor() {
+    super('not-found', 'user_not_found', 'No user has that email address');
+  }
+}

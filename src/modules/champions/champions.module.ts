@@ -4,6 +4,7 @@ import { PersistenceModule } from '#/building-blocks/infrastructure/persistence.
 import { TypeOrmUnitOfWork } from '#/building-blocks/infrastructure/typeorm-unit-of-work';
 import type { Env } from '#/config/env';
 import { SystemClock } from '#/building-blocks/infrastructure/system-clock';
+import { CATALOG_DIRECTORY } from './application/contracts/catalog-directory';
 import { AddFavouriteHandler } from './application/commands/add-favourite.handler';
 import { RemoveFavouriteHandler } from './application/commands/remove-favourite.handler';
 import { GetRandomBuildHandler } from './application/queries/get-random-build.handler';
@@ -19,6 +20,7 @@ import { ListChampionsController } from './http/controllers/list-champions.contr
 import { DataDragonUrls } from './infrastructure/data-dragon/data-dragon-urls';
 import { championsSchemas } from './infrastructure/persistence/schemas';
 import { TypeOrmBuildPoolFinder } from './infrastructure/persistence/typeorm-build-pool.finder';
+import { TypeOrmCatalogDirectory } from './infrastructure/persistence/typeorm-catalog-directory';
 import { TypeOrmChampionFinder } from './infrastructure/persistence/typeorm-champion.finder';
 import { TypeOrmFavouriteFinder } from './infrastructure/persistence/typeorm-favourite.finder';
 import { TypeOrmFavouriteRepository } from './infrastructure/persistence/typeorm-favourite.repository';
@@ -39,7 +41,14 @@ export class ChampionsModule {
         AddFavouriteController,
         RemoveFavouriteController,
       ],
+      exports: [CATALOG_DIRECTORY],
       providers: [
+        {
+          provide: CATALOG_DIRECTORY,
+          inject: [TypeOrmUnitOfWork],
+          useFactory: (unitOfWork: TypeOrmUnitOfWork) =>
+            new TypeOrmCatalogDirectory(unitOfWork, urls),
+        },
         {
           provide: TypeOrmChampionFinder,
           inject: [TypeOrmUnitOfWork],
