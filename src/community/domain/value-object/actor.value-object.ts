@@ -1,4 +1,4 @@
 export interface Actor {
-  readonly userId: string;
+  readonly id: string;
   readonly role: 'USER' | 'ADMIN';
 }

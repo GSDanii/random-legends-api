@@ -24,7 +24,7 @@ export class SearchMatchesController {
     { type, page, pageSize }: SearchMatchesRequest,
   ) {
     const items = await this.handler.handle(
-      new SearchMatchesQuery(user.userId, type, page, pageSize),
+      new SearchMatchesQuery(user.id, type, page, pageSize),
     );
     return { items, page, pageSize };
   }

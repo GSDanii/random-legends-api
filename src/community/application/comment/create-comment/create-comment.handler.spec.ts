@@ -14,7 +14,7 @@ describe('CreateCommentHandler', () => {
   let handler: CreateCommentHandler;
 
   const comment = (body: string, postId = POST_ID) =>
-    handler.handle(new CreateCommentCommand(postId, commenter.userId, body));
+    handler.handle(new CreateCommentCommand(postId, commenter.id, body));
 
   beforeAll(() => jest.useFakeTimers({ now: NOW }));
   afterAll(() => jest.useRealTimers());
@@ -33,7 +33,7 @@ describe('CreateCommentHandler', () => {
     expect(comments.save).toHaveBeenCalledWith({
       id,
       postId: POST_ID,
-      authorId: commenter.userId,
+      authorId: commenter.id,
       body: 'Nice.',
       createdAt: NOW,
     });

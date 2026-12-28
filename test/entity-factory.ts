@@ -17,19 +17,19 @@ export const POST_ID = '7b6f4f0e-9a55-4c3e-8a57-2f6f3a1d9c10';
 export const COMMENT_ID = '0d9a2c43-52a1-4d6e-9d3e-6a0b8f1c7e21';
 
 export const author: Actor = {
-  userId: 'author-id',
+  id: 'author-id',
   role: 'USER',
 };
 export const stranger: Actor = {
-  userId: 'stranger-id',
+  id: 'stranger-id',
   role: 'USER',
 };
 export const admin: Actor = {
-  userId: 'admin-id',
+  id: 'admin-id',
   role: 'ADMIN',
 };
 export const commenter: Actor = {
-  userId: 'commenter-id',
+  id: 'commenter-id',
   role: 'USER',
 };
 
@@ -52,7 +52,7 @@ export const getASession = (): Session => Session.create('user-1', new Date());
 
 export const getAPost = (overrides: Partial<PostRecord> = {}): PostRecord => ({
   id: POST_ID,
-  authorId: author.userId,
+  authorId: author.id,
   title: 'Old title',
   body: 'Old body',
   build: null,
@@ -65,7 +65,7 @@ export const getAPost = (overrides: Partial<PostRecord> = {}): PostRecord => ({
 export function getAComment(id = COMMENT_ID): Comment {
   const comment = Comment.create({
     postId: POST_ID,
-    authorId: commenter.userId,
+    authorId: commenter.id,
     body: 'Nice',
     now: new Date('2026-01-01T00:00:00.000Z'),
   });

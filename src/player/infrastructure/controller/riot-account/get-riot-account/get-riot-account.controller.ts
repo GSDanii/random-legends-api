@@ -14,6 +14,6 @@ export class GetRiotAccountController {
   @Get()
   @GetRiotAccountDocs()
   async getRiotAccount(@CurrentUser() user: AuthenticatedUser) {
-    return await this.handler.handle(new GetRiotAccountQuery(user.userId));
+    return await this.handler.handle(new GetRiotAccountQuery(user.id));
   }
 }

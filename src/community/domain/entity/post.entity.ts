@@ -68,6 +68,6 @@ export class Post {
   }
 
   private isAuthor(actor: Actor): boolean {
-    return actor.userId === this.authorId;
+    return actor.id === this.authorId;
   }
 }

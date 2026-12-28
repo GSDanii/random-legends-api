@@ -24,7 +24,7 @@ export class CreatePostController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const { id } = await this.handler.handle(
-      new CreatePostCommand(user.userId, content),
+      new CreatePostCommand(user.id, content),
     );
     response.location(`/api/v1/posts/${id}`);
     return { id };

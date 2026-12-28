@@ -18,6 +18,6 @@ export class AddFavouriteChampionController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<void> {
-    await this.handler.handle(new AddFavouriteChampionCommand(user.userId, id));
+    await this.handler.handle(new AddFavouriteChampionCommand(user.id, id));
   }
 }

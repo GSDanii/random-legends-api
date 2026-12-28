@@ -16,7 +16,7 @@ export class GetCurrentUserController {
   @GetCurrentUserDocs()
   async getCurrentUser(@CurrentUser() user: AuthenticatedUser) {
     return toUserResponse(
-      await this.handler.handle(new GetCurrentUserQuery(user.userId)),
+      await this.handler.handle(new GetCurrentUserQuery(user.id)),
     );
   }
 }

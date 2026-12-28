@@ -20,7 +20,7 @@ export class Comment {
   }
 
   authorizeDeletion(actor: Actor): void {
-    if (actor.userId !== this.authorId && actor.role !== 'ADMIN') {
+    if (actor.id !== this.authorId && actor.role !== 'ADMIN') {
       throw new NotCommentAuthorException();
     }
   }

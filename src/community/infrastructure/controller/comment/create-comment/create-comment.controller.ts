@@ -23,7 +23,7 @@ export class CreateCommentController {
     { body }: CreateCommentRequest,
   ) {
     return await this.handler.handle(
-      new CreateCommentCommand(postId, user.userId, body),
+      new CreateCommentCommand(postId, user.id, body),
     );
   }
 }

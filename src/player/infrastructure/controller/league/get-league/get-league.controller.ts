@@ -17,7 +17,7 @@ export class GetLeagueController {
   @GetLeagueDocs()
   async getLeague(@CurrentUser() user: AuthenticatedUser) {
     return {
-      items: await this.handler.handle(new GetLeagueQuery(user.userId)),
+      items: await this.handler.handle(new GetLeagueQuery(user.id)),
     };
   }
 }

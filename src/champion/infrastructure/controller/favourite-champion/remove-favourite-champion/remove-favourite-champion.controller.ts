@@ -18,8 +18,6 @@ export class RemoveFavouriteChampionController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<void> {
-    await this.handler.handle(
-      new RemoveFavouriteChampionCommand(user.userId, id),
-    );
+    await this.handler.handle(new RemoveFavouriteChampionCommand(user.id, id));
   }
 }

@@ -17,6 +17,6 @@ export class UnlinkRiotAccountController {
   async unlinkRiotAccount(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
-    await this.handler.handle(new UnlinkRiotAccountCommand(user.userId));
+    await this.handler.handle(new UnlinkRiotAccountCommand(user.id));
   }
 }

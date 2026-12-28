@@ -26,7 +26,11 @@ export class JwtAuthGuard implements CanActivate {
     if (!claims) throw new UnauthenticatedException();
 
     const { userId, sessionId, role } = claims;
-    request.user = { userId, sessionId, role: role === UserRole.Admin ? 'ADMIN' : 'USER' };
+    request.user = {
+      id: userId,
+      sessionId,
+      role: role === UserRole.Admin ? 'ADMIN' : 'USER',
+    };
     return true;
   }
 }

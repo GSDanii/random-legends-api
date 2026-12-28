@@ -2,7 +2,7 @@ import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 
 export interface AuthenticatedUser {
-  readonly userId: string;
+  readonly id: string;
   readonly sessionId: string;
   readonly role: 'USER' | 'ADMIN';
 }

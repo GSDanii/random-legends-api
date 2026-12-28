@@ -24,11 +24,7 @@ export class SearchFavouriteChampionsController {
     query: SearchFavouriteChampionsRequest,
   ) {
     const { items, total } = await this.handler.handle(
-      new SearchFavouriteChampionsQuery(
-        user.userId,
-        query.page,
-        query.pageSize,
-      ),
+      new SearchFavouriteChampionsQuery(user.id, query.page, query.pageSize),
     );
     return {
       items,

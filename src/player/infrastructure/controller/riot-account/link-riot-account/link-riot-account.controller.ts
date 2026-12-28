@@ -25,7 +25,7 @@ export class LinkRiotAccountController {
     { gameName, tagLine, platform }: LinkRiotAccountRequest,
   ): Promise<void> {
     await this.handler.handle(
-      new LinkRiotAccountCommand(user.userId, gameName, tagLine, platform),
+      new LinkRiotAccountCommand(user.id, gameName, tagLine, platform),
     );
   }
 }
