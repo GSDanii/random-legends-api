@@ -1,16 +1,24 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import Joi from 'joi';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { z } from 'zod';
 
 export const PASSWORD = 'correct-horse-battery';
 
-const tokensSchema = z.strictObject({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  tokenType: z.literal('Bearer'),
-  expiresIn: z.literal(900),
-});
+interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: 'Bearer';
+  expiresIn: 900;
+}
+
+// Unknown fields are rejected, so nothing extra can come with the tokens.
+const tokensSchema = Joi.object<Tokens, true>({
+  accessToken: Joi.string(),
+  refreshToken: Joi.string(),
+  tokenType: Joi.string().valid('Bearer'),
+  expiresIn: Joi.number().valid(900),
+}).prefs({ presence: 'required', convert: false });
 
 export function authClient(app: NestExpressApplication) {
   const server = () => request(app.getHttpServer());
@@ -30,7 +38,7 @@ export function authClient(app: NestExpressApplication) {
   };
 }
 
-export const tokensFrom = (body: unknown) => tokensSchema.parse(body);
+export const tokensFrom = (body: unknown): Tokens => Joi.attempt(body, tokensSchema.required());
 
 /** Registers `<username>@example.com` with that role and logs it in. */
 export async function signUp(app: NestExpressApplication, username: string, role = 'USER') {

@@ -1,29 +1,44 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import Joi from 'joi';
 import request from 'supertest';
-import { z } from 'zod';
 import { parseSyncEnv } from '#/config/env';
-import { createTestApp } from './support/app';
-import { syncOutcome } from './support/catalog';
-import { FakeDataDragon, item } from './support/data-dragon';
+import { createTestApp } from '#test/support/app';
+import { syncOutcome } from '#test/support/catalog';
+import { FakeDataDragon, item } from '#test/support/data-dragon';
 
-const itemShape = z.strictObject({
-  id: z.number(),
-  name: z.string(),
-  gold: z.number(),
-  imageUrl: z.string(),
+interface BuildItem {
+  id: number;
+  name: string;
+  gold: number;
+  imageUrl: string;
+}
+
+interface Build {
+  champion: { id: string; name: string; title: string; tags: string[]; imageUrl: string };
+  boots: BuildItem;
+  items: BuildItem[];
+}
+
+const itemShape = Joi.object<BuildItem, true>({
+  id: Joi.number(),
+  name: Joi.string(),
+  gold: Joi.number(),
+  imageUrl: Joi.string(),
 });
 
-const buildShape = z.strictObject({
-  champion: z.strictObject({
-    id: z.string(),
-    name: z.string(),
-    title: z.string(),
-    tags: z.array(z.string()),
-    imageUrl: z.string(),
+const buildShape = Joi.object<Build, true>({
+  champion: Joi.object<Build['champion'], true>({
+    id: Joi.string(),
+    name: Joi.string(),
+    title: Joi.string(),
+    tags: Joi.array().items(Joi.string()),
+    imageUrl: Joi.string(),
   }),
   boots: itemShape,
-  items: z.array(itemShape).length(5),
-});
+  items: Joi.array().items(itemShape).length(5),
+}).prefs({ presence: 'required', convert: false });
+
+const buildFrom = (body: unknown): Build => Joi.attempt(body, buildShape.required());
 
 describe('Random build', () => {
   const dataDragon = new FakeDataDragon();
@@ -67,7 +82,7 @@ describe('Random build', () => {
     it('returns an uncached champion, boots and five items', async () => {
       const response = await get().expect(200).expect('Cache-Control', 'no-store');
 
-      const build = buildShape.parse(response.body);
+      const build = buildFrom(response.body);
       expect(build.boots).toEqual({
         id: 3006,
         name: 'Greaves',
@@ -82,7 +97,7 @@ describe('Random build', () => {
     it('never repeats an item, uses a retired one or leaves the tag', async () => {
       for (let attempt = 0; attempt < 200; attempt += 1) {
         const response = await get('?tag=Mage').expect(200);
-        const { champion, items } = buildShape.parse(response.body);
+        const { champion, items } = buildFrom(response.body);
 
         expect(champion.tags).toContain('Mage');
         expect(items.map(({ id }) => id).sort()).toEqual([3031, 3032, 3033, 3034, 3035]);

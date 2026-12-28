@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { createTestApp } from './support/app';
+import { createTestApp } from '#test/support/app';
 
 interface Operation {
   responses: Record<string, { content?: Record<string, { schema?: object }> }>;
@@ -33,7 +33,7 @@ describe('OpenAPI document', () => {
     ['put', '/api/v1/posts/{id}', ['204', '400', '401', '403', '404']],
     ['delete', '/api/v1/posts/{id}', ['204', '401', '403', '404']],
     ['get', '/api/v1/posts/{id}/comments', ['200', '400', '404']],
-    ['post', '/api/v1/posts/{id}/comments', ['201', '400', '401', '404']],
+    ['post', '/api/v1/posts/{id}/comments', ['201', '400', '401', '404', '409']],
     ['delete', '/api/v1/comments/{id}', ['204', '401', '403', '404']],
   ])('documents %s %s', (method, path, statuses) => {
     const responses = paths[path]?.[method]?.responses ?? {};

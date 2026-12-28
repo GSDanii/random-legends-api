@@ -1,0 +1,19 @@
+import { CreateCommentController } from '#community/infrastructure/controller/comment/create-comment.controller';
+import { DeleteCommentController } from '#community/infrastructure/controller/comment/delete-comment.controller';
+import { SearchCommentsController } from '#community/infrastructure/controller/comment/search-comments.controller';
+import { CreatePostController } from '#community/infrastructure/controller/post/create-post.controller';
+import { DeletePostController } from '#community/infrastructure/controller/post/delete-post.controller';
+import { GetPostController } from '#community/infrastructure/controller/post/get-post.controller';
+import { SearchPostsController } from '#community/infrastructure/controller/post/search-posts.controller';
+import { UpdatePostController } from '#community/infrastructure/controller/post/update-post.controller';
+
+export const controllers = [
+  SearchPostsController,
+  GetPostController,
+  CreatePostController,
+  UpdatePostController,
+  DeletePostController,
+  SearchCommentsController,
+  CreateCommentController,
+  DeleteCommentController,
+];

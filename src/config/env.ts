@@ -1,41 +1,74 @@
 import { existsSync } from 'node:fs';
-import { z } from 'zod';
+import Joi from 'joi';
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  JWT_SECRET: z.string().min(32),
-  JWT_ISSUER: z.string().min(1).default('random-legends-api'),
-  JWT_AUDIENCE: z.string().min(1).default('random-legends-api'),
+export interface Env {
+  NODE_ENV: 'development' | 'test' | 'production';
+  PORT: number;
+  LOG_LEVEL: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+  DATABASE_URL: string;
+  JWT_SECRET: string;
+  JWT_ISSUER: string;
+  JWT_AUDIENCE: string;
+  AUTH_RATE_LIMIT: number;
+  DATA_DRAGON_URL: string;
+}
+
+export type SyncEnv = Pick<Env, 'DATABASE_URL' | 'DATA_DRAGON_URL'>;
+
+const url = (...scheme: string[]) => Joi.string().trim().uri({ scheme });
+
+const keys = {
+  NODE_ENV: Joi.string()
+    .valid('development', 'test', 'production')
+    .default('development')
+    .optional(),
+  PORT: Joi.number().integer().min(1).max(65535).default(3000).optional(),
+  LOG_LEVEL: Joi.string()
+    .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
+    .default('info')
+    .optional(),
+  DATABASE_URL: url('postgres', 'postgresql'),
+  JWT_SECRET: Joi.string().min(32),
+  JWT_ISSUER: Joi.string().default('random-legends-api').optional(),
+  JWT_AUDIENCE: Joi.string().default('random-legends-api').optional(),
   // Requests per minute and IP address on each of register, login and refresh.
-  AUTH_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
-  DATA_DRAGON_URL: z
-    .url({ protocol: /^https?$/ })
-    .default('https://ddragon.leagueoflegends.com')
+  AUTH_RATE_LIMIT: Joi.number().integer().min(1).default(10).optional(),
+  DATA_DRAGON_URL: url('http', 'https')
     // The source is public, and the URL shows up in image links and error messages.
-    .refine((url) => {
-      const parsed = URL.parse(url);
-      return !parsed?.username && !parsed?.password;
+    .custom((value: string, helpers) => {
+      const parsed = URL.parse(value);
+      if (!parsed || parsed.username || parsed.password) return helpers.error('any.invalid');
+      return value.replace(/\/+$/, '');
     })
-    .transform((url) => url.replace(/\/+$/, '')),
-});
+    .default('https://ddragon.leagueoflegends.com')
+    .optional(),
+};
 
-const syncEnvSchema = envSchema.pick({ DATABASE_URL: true, DATA_DRAGON_URL: true });
+// The rest of the environment is none of the application's business.
+const options: Joi.ValidationOptions = {
+  abortEarly: false,
+  presence: 'required',
+  stripUnknown: true,
+};
 
-export type Env = z.infer<typeof envSchema>;
-export type SyncEnv = z.infer<typeof syncEnvSchema>;
+const envSchema = Joi.object<Env, true>(keys).prefs(options);
+const syncEnvSchema = Joi.object<SyncEnv, true>({
+  DATABASE_URL: keys.DATABASE_URL,
+  DATA_DRAGON_URL: keys.DATA_DRAGON_URL,
+}).prefs(options);
+const databaseEnvSchema = Joi.object<Pick<Env, 'DATABASE_URL'>, true>({
+  DATABASE_URL: keys.DATABASE_URL,
+}).prefs(options);
 
 // Messages carry variable names only, never their values.
-function parse<T>(schema: z.ZodType<T>, source: NodeJS.ProcessEnv): T {
-  const result = schema.safeParse(source);
-  if (result.success) return result.data;
+function parse<T>(schema: Joi.ObjectSchema<T>, source: NodeJS.ProcessEnv): T {
+  const result = schema.validate(source);
+  if (!result.error) return result.value;
 
-  const problems = result.error.issues.map((issue) => {
-    const name = issue.path.join('.');
-    return source[name] === undefined ? `${name} is missing` : `${name} is invalid`;
-  });
+  const names = new Set(result.error.details.map((detail) => detail.path.join('.')));
+  const problems = [...names].map((name) =>
+    source[name] === undefined ? `${name} is missing` : `${name} is invalid`,
+  );
   throw new Error(`Invalid environment: ${problems.join(', ')}`);
 }
 
@@ -63,5 +96,5 @@ export function loadSyncEnv(): SyncEnv {
 
 export function loadDatabaseUrl(): string {
   loadDotEnv();
-  return parse(envSchema.pick({ DATABASE_URL: true }), process.env).DATABASE_URL;
+  return parse(databaseEnvSchema, process.env).DATABASE_URL;
 }

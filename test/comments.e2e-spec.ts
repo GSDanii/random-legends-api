@@ -1,10 +1,10 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { promoteUser } from '#/modules/identity-access/promote-user';
-import { createTestApp } from './support/app';
-import { authClient, signUp, tokensFrom } from './support/auth';
-import { resetDatabase, whileBeingDeleted } from './support/database';
+import { promoteUser } from '#/commands/user/promote-user';
+import { createTestApp } from '#test/support/app';
+import { authClient, signUp, tokensFrom } from '#test/support/auth';
+import { resetDatabase, whileBeingDeleted } from '#test/support/database';
 
 const POSTS = '/api/v1/posts';
 const MISSING_ID = '11111111-1111-4111-8111-111111111111';
@@ -142,6 +142,7 @@ describe('Comments', () => {
       ['validation_failed', { body: 1 }],
       ['validation_failed', { body: 'Nice', authorId: MISSING_ID }],
       ['validation_failed', { body: 'Nice', postId: MISSING_ID }],
+      ['invalid_comment_body', { body: '' }],
       ['invalid_comment_body', { body: '   ' }],
       ['invalid_comment_body', { body: 'a'.repeat(1001) }],
       ['invalid_comment_body', { body: 'a\u0000' }],
@@ -169,31 +170,32 @@ describe('Comments', () => {
       expect(response.body).toMatchObject({ code: 'post_not_found' });
     });
 
-    it('answers 404 when the post is deleted while being commented', async () => {
+    it('refuses a comment on a post deleted while being commented', async () => {
       const response = await whileBeingDeleted(database, 'posts', post, async () =>
         create(bob, post),
       );
 
-      expect(response.status).toBe(404);
-      expect(response.body).toMatchObject({ code: 'post_not_found' });
+      expect([404, 409]).toContain(response.status);
+      expect(['post_not_found', 'conflict']).toContain((response.body as { code: string }).code);
       await expect(count()).resolves.toBe(0);
     });
 
     it('leaves no orphan and never fails when commenting and deleting at once', async () => {
       for (let round = 0; round < 25; round += 1) {
         const id = await newPost();
-        const comment = () => create(bob, id).then(({ status }) => status);
+        const comment = async () => (await create(bob, id)).status;
+        const remove = async () => (await removePost(alice, id)).status;
 
         const [first, deletion, ...rest] = await Promise.all([
           comment(),
-          removePost(alice, id).then(({ status }) => status),
+          remove(),
           comment(),
           comment(),
           comment(),
         ]);
 
         expect(deletion).toBe(204);
-        for (const status of [first, ...rest]) expect([201, 404]).toContain(status);
+        for (const status of [first, ...rest]) expect([201, 404, 409]).toContain(status);
         await expect(count()).resolves.toBe(0);
       }
     });

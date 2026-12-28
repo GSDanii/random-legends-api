@@ -1,21 +1,21 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
-import type { Env } from './config/env';
-import { databaseOptions } from './database/database.options';
-import { HealthModule } from './http/health/health.module';
-import { HttpModule } from './http/http.module';
-import { loggerParams } from './http/logging';
-import { ChampionsModule } from './modules/champions/champions.module';
-import { CommunityModule } from './modules/community/community.module';
-import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
+import type { Env } from '#/config/env';
+import { databaseOptions } from '#/database/database.options';
+import { CommunityModule } from '#community/community.module';
+import { ChampionModule } from '#champion/champion.module';
+import { UserModule } from '#user/user.module';
+import { loggerParams } from '#shared/infrastructure/config/logging';
+import { HealthModule } from '#shared/infrastructure/controller/health/health.module';
+import { HttpModule } from '#shared/infrastructure/http/http.module';
 
 @Module({})
 export class AppModule {
   static register(env: Env): DynamicModule {
     // Built once and shared: registering a module again would create a second copy of it.
-    const identityAccess = IdentityAccessModule.register(env);
-    const champions = ChampionsModule.register(env);
+    const users = UserModule.register(env);
+    const champions = ChampionModule.register(env);
     return {
       module: AppModule,
       imports: [
@@ -23,9 +23,9 @@ export class AppModule {
         TypeOrmModule.forRoot({ ...databaseOptions(env.DATABASE_URL), autoLoadEntities: true }),
         HttpModule,
         HealthModule,
-        identityAccess,
+        users,
         champions,
-        CommunityModule.register({ identityAccess, champions }),
+        CommunityModule.register({ users, champions }),
       ],
     };
   }

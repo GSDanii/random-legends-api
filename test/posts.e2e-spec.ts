@@ -1,13 +1,14 @@
+import { Logger } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { parseSyncEnv } from '#/config/env';
-import { syncCatalog } from '#/modules/champions/sync-catalog';
-import { createTestApp } from './support/app';
-import { signUp } from './support/auth';
-import { FakeDataDragon } from './support/data-dragon';
-import { resetDatabase, whileBeingDeleted } from './support/database';
+import { syncCatalog } from '#/commands/champion/sync-catalog';
+import { createTestApp } from '#test/support/app';
+import { signUp } from '#test/support/auth';
+import { FakeDataDragon } from '#test/support/data-dragon';
+import { resetDatabase, whileBeingDeleted } from '#test/support/database';
 
 const PATH = '/api/v1/posts';
 const BUILD = { championId: 'Ahri', itemIds: [3032, 3006, 3031] };
@@ -76,6 +77,18 @@ describe('Posts', () => {
       [postId(9000 + n), post, aliceId],
     );
 
+  /** Makes writing that item fail, to interrupt a write halfway. */
+  const whileItemCannotBeSaved = async (itemId: number, work: () => Promise<void>) => {
+    await database.query(
+      `ALTER TABLE post_items ADD CONSTRAINT refuses_item CHECK (item_id <> ${itemId})`,
+    );
+    try {
+      await work();
+    } finally {
+      await database.query('ALTER TABLE post_items DROP CONSTRAINT refuses_item');
+    }
+  };
+
   /** Follows the cursors from the start, running `between` after the first page. */
   const walk = async (query: string, between: () => Promise<unknown> = () => Promise.resolve()) => {
     const seen: string[] = [];
@@ -115,7 +128,7 @@ describe('Posts', () => {
   it('runs one instance of each module that community shares', () => {
     const names = [...app.get(ModulesContainer).values()].map(({ metatype }) => metatype.name);
 
-    for (const name of ['IdentityAccessModule', 'ChampionsModule', 'ThrottlerModule']) {
+    for (const name of ['UserModule', 'ChampionModule', 'ThrottlerModule']) {
       expect(names.filter((other) => other === name)).toEqual([name]);
     }
   });
@@ -167,7 +180,11 @@ describe('Posts', () => {
       ['validation_failed', { ...CONTENT, build: { championId: 'Ahri' } }],
       ['validation_failed', { ...CONTENT, build: { ...BUILD, itemIds: [1.5] } }],
       ['validation_failed', { ...CONTENT, build: { ...BUILD, image: 'http://x' } }],
+      ['validation_failed', { ...CONTENT, build: { ...BUILD, itemIds: ['3031'] } }],
       ['invalid_post_title', { ...CONTENT, title: 'ab' }],
+      ['invalid_post_title', { ...CONTENT, title: '' }],
+      ['invalid_post_body', { ...CONTENT, body: '' }],
+      ['unknown_champion', { ...CONTENT, build: { ...BUILD, championId: '' } }],
       ['invalid_post_body', { ...CONTENT, body: 'a\u0000' }],
       ['invalid_build', { ...CONTENT, build: { ...BUILD, itemIds: [3031, 3031] } }],
       ['unknown_champion', { ...CONTENT, build: { ...BUILD, championId: 'Teemo' } }],
@@ -182,6 +199,29 @@ describe('Posts', () => {
       expect(response.body).toMatchObject({ code });
       await expect(count('posts')).resolves.toBe(0);
       await expect(count('post_items')).resolves.toBe(0);
+    });
+
+    it('stores nothing of a post when its items cannot be saved', async () => {
+      await whileItemCannotBeSaved(3031, async () => {
+        await create(alice, { ...CONTENT, build: BUILD }).expect(500);
+      });
+
+      await expect(count('posts')).resolves.toBe(0);
+    });
+
+    it('answers 500 and logs a violation that no race explains', async () => {
+      await created(alice);
+      const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      await database.query('ALTER TABLE posts ADD CONSTRAINT refuses_title UNIQUE (title)');
+      try {
+        const response = await create(alice, CONTENT).expect(500);
+
+        expect(response.body).toMatchObject({ code: 'internal_server_error' });
+        expect(log).toHaveBeenCalledTimes(1);
+      } finally {
+        await database.query('ALTER TABLE posts DROP CONSTRAINT refuses_title');
+        log.mockRestore();
+      }
     });
 
     it('answers 401 without a token or when its user is gone', async () => {
@@ -294,6 +334,17 @@ describe('Posts', () => {
       expect((await get(post.id).expect(200)).body).toEqual(post);
     });
 
+    it('keeps the post as it was when its new items cannot be saved', async () => {
+      const post = await created(alice, { title: 'Before', body: 'Before', build: BUILD });
+
+      await whileItemCannotBeSaved(3035, async () => {
+        const next = { championId: 'Annie', itemIds: [3035] };
+        await update(alice, post.id, { ...CONTENT, build: next }).expect(500);
+      });
+
+      expect((await get(post.id).expect(200)).body).toEqual(post);
+    });
+
     it('answers 401 without a token and 404 for a post that does not exist', async () => {
       await server().put(`${PATH}/${MISSING_ID}`).send(CONTENT).expect(401);
       await update(alice, 'nope', CONTENT).expect(404);
@@ -301,6 +352,32 @@ describe('Posts', () => {
       const response = await update(alice, MISSING_ID, CONTENT).expect(404);
 
       expect(response.body).toMatchObject({ code: 'post_not_found' });
+    });
+
+    it('keeps the content of a single edit when several arrive at once', async () => {
+      const { id } = await created(alice, { ...CONTENT, build: BUILD });
+      const edits = [
+        { title: 'First', championId: 'Ahri', itemIds: [3031, 3032, 3033] },
+        { title: 'Second', championId: 'Annie', itemIds: [3034, 3035] },
+        { title: 'Third', championId: 'Sona', itemIds: [3006] },
+        { title: 'Fourth', championId: 'MonkeyKing', itemIds: [3035, 3031, 3006, 3032] },
+      ];
+
+      for (let round = 0; round < 5; round += 1) {
+        const responses = await Promise.all(
+          edits.map(({ title, ...build }) => update(alice, id, { title, body: 'x', build })),
+        );
+
+        expect(responses.map(({ status }) => status)).toEqual([204, 204, 204, 204]);
+        const post = await read(id);
+        const winner = edits.find(({ title }) => title === post.title);
+        expect(post).toMatchObject({
+          build: {
+            champion: { id: winner?.championId },
+            items: winner?.itemIds.map((itemId) => ({ id: itemId })),
+          },
+        });
+      }
     });
 
     it('answers 404 when the post is deleted while being edited', async () => {

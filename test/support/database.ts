@@ -30,11 +30,13 @@ export async function withNewVersionAfterEachQuery(
     query('UPDATE catalog_sync SET version = $1', [version]);
   let previous: Promise<unknown> = Promise.resolve();
   const spy = jest.spyOn(manager, 'query').mockImplementation((sql, parameters) => {
-    const result = previous.then(async () => {
+    const turn = previous;
+    const result = (async () => {
+      await turn;
       const rows = await query<unknown>(sql, parameters);
       await publish('9.9.9');
       return rows;
-    });
+    })();
     previous = result;
     return result;
   });

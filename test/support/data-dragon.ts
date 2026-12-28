@@ -78,9 +78,15 @@ export class FakeDataDragon {
   version = '1.0.0';
   data = publishedData();
   failing = false;
+  /** Sent as it is, instead of any answer. */
+  garbled: string | undefined;
+  /** Answers little by little and never ends. */
+  dripping = false;
   readonly requests: string[] = [];
   /** Champion downloads held back until this many are waiting, to make synchronisations overlap. */
   holdUntil = 1;
+  /** Runs before the champions are sent, to change something in the middle of a synchronisation. */
+  whileDownloading: () => Promise<void> = () => Promise.resolve();
   private held: (() => void)[] = [];
 
   private readonly server = createServer((request, response) => {
@@ -90,23 +96,42 @@ export class FakeDataDragon {
       response.writeHead(this.failing ? 500 : 200, { 'content-type': 'application/json' });
       response.end(JSON.stringify(body));
     };
+    if (this.garbled !== undefined) {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(this.garbled);
+      return;
+    }
+    if (this.dripping) {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      const drip = setInterval(() => response.write(' '), 10);
+      response.on('close', () => clearInterval(drip));
+      return;
+    }
     const root = `/cdn/${this.version}/data/en_US`;
 
     if (path === '/api/versions.json') return send([this.version, 'lolpatch_3.7']);
     if (path === `${root}/item.json`) return send({ data: this.data.items });
     if (path === `${root}/championFull.json`) {
       this.held.push(() => send({ data: this.data.champions }));
-      if (this.held.length >= this.holdUntil) this.held.splice(0).forEach((release) => release());
+      if (this.held.length >= this.holdUntil) void this.release();
       return;
     }
     response.writeHead(404).end();
   });
 
+  private async release(): Promise<void> {
+    await this.whileDownloading();
+    this.held.splice(0).forEach((send) => send());
+  }
+
   reset(): void {
     this.version = '1.0.0';
     this.data = publishedData();
     this.failing = false;
+    this.garbled = undefined;
+    this.dripping = false;
     this.holdUntil = 1;
+    this.whileDownloading = () => Promise.resolve();
     this.requests.length = 0;
   }
 

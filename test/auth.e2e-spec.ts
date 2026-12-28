@@ -2,9 +2,9 @@ import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { createTestApp } from './support/app';
-import { authClient, PASSWORD, tokensFrom } from './support/auth';
-import { resetDatabase } from './support/database';
+import { createTestApp } from '#test/support/app';
+import { authClient, PASSWORD, tokensFrom } from '#test/support/auth';
+import { resetDatabase } from '#test/support/database';
 
 const EMAIL = 'ahri@example.com';
 const PROBLEM = /application\/problem\+json/;
@@ -71,6 +71,23 @@ describe('Identity and access', () => {
       expect(response.body).toMatchObject({ code: 'validation_failed' });
     });
 
+    it('names every field that is wrong at once', async () => {
+      const response = await api.post('register', {}).expect(400);
+
+      const { errors } = response.body as { errors: { path: string }[] };
+      expect(errors.map(({ path }) => path)).toEqual(['email', 'username', 'password']);
+    });
+
+    it.each([
+      ['invalid_email', '', 'Ahri', PASSWORD],
+      ['invalid_username', EMAIL, '', PASSWORD],
+      ['invalid_password', EMAIL, 'Ahri', ''],
+    ])('leaves an empty field to the rules: %s', async (code, email, username, password) => {
+      const response = await api.register(email, username, password).expect(400);
+
+      expect(response.body).toMatchObject({ code });
+    });
+
     it.each([
       ['invalid_email', 'nope', 'Ahri', PASSWORD],
       ['invalid_username', EMAIL, 'a b', PASSWORD],
@@ -104,7 +121,10 @@ describe('Identity and access', () => {
       const responses = await Promise.all([api.register(...first), api.register(...second)]);
 
       expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
-      expect(responses.find((response) => response.status === 409)?.body).toMatchObject({ code });
+      // In a race the unique constraint can answer before the check does.
+      expect(responses.find((response) => response.status === 409)?.body).toMatchObject({
+        code: expect.stringMatching(`^(${code}|conflict)$`) as string,
+      });
       expect(await count('SELECT count(*) AS total FROM users')).toBe(1);
     });
   });
@@ -141,6 +161,12 @@ describe('Identity and access', () => {
       }
     });
 
+    it('takes empty credentials for wrong ones, not for a malformed request', async () => {
+      const responses = await Promise.all([api.login(''), api.login(EMAIL, '')]);
+
+      expect(responses.map(({ status }) => status)).toEqual([401, 401]);
+    });
+
     it('rejects a malformed request', async () => {
       await api.post('login', { email: EMAIL }).expect(400).expect('Content-Type', PROBLEM);
     });
@@ -169,8 +195,8 @@ describe('Identity and access', () => {
       await api.refresh(second.refreshToken).expect(200);
     });
 
-    it('rejects an unknown token', async () => {
-      await expectRejected('unknown');
+    it.each(['unknown', ''])('rejects the unknown token "%s"', async (refreshToken) => {
+      await expectRejected(refreshToken);
     });
 
     it.each([
@@ -182,6 +208,21 @@ describe('Identity and access', () => {
       await database.query(sql);
 
       await expectRejected(refreshToken);
+    });
+
+    it('never issues a token that outlives its session', async () => {
+      const { refreshToken } = await signIn();
+      await database.query(
+        `UPDATE sessions SET expires_at = date_trunc('second', now()) + interval '1 day'`,
+      );
+
+      await api.refresh(refreshToken).expect(200);
+
+      const outliving = await count(
+        `SELECT count(*) AS total FROM refresh_tokens t JOIN sessions s ON s.id = t.session_id
+         WHERE t.consumed_at IS NULL AND t.expires_at <> s.expires_at`,
+      );
+      expect(outliving).toBe(0);
     });
 
     it('revokes the whole session when a token is reused', async () => {
@@ -203,6 +244,19 @@ describe('Identity and access', () => {
       expect(await revokedSessions()).toBe(1);
       const winner = responses.find((response) => response.status === 200);
       await expectRejected(tokensFrom(winner?.body).refreshToken);
+    });
+
+    it('does not spend the token when its user cannot be read', async () => {
+      const { refreshToken } = await signIn();
+
+      await database.query('ALTER TABLE users RENAME COLUMN role TO role_hidden');
+      try {
+        await api.refresh(refreshToken).expect(500);
+      } finally {
+        await database.query('ALTER TABLE users RENAME COLUMN role_hidden TO role');
+      }
+
+      await api.refresh(refreshToken).expect(200);
     });
 
     it('rejects a token after logout', async () => {

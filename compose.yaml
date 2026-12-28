@@ -57,7 +57,7 @@ services:
     <<: *app
     profiles: [tools]
     pull_policy: never
-    command: ['node', 'dist/catalog-sync.js']
+    command: ['node', 'dist/commands/champion/sync-catalog.js']
     environment: *app-environment
     depends_on:
       migrate:
@@ -68,7 +68,7 @@ services:
     <<: *app
     profiles: [tools]
     pull_policy: never
-    entrypoint: ['node', 'dist/user-promote.js']
+    entrypoint: ['node', 'dist/commands/user/promote-user.js']
     environment: *app-environment
     depends_on:
       migrate:

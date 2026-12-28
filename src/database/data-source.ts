@@ -6,5 +6,7 @@ import { databaseOptions } from './database.options';
 
 export default new DataSource({
   ...databaseOptions(loadDatabaseUrl()),
-  entities: [join(__dirname, '../modules/**/*.orm-entity.js')],
+  entities: [
+    join(__dirname, '../{champion,user,community}/infrastructure/config/schema/*.schema.js'),
+  ],
 });

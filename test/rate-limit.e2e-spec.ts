@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { createTestApp } from './support/app';
-import { authClient } from './support/auth';
+import { createTestApp } from '#test/support/app';
+import { authClient } from '#test/support/auth';
 
 describe('Rate limit', () => {
   let app: NestExpressApplication;

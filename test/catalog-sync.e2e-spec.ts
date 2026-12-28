@@ -1,10 +1,10 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { parseSyncEnv } from '#/config/env';
-import { createTestApp } from './support/app';
-import { syncOutcome } from './support/catalog';
-import { FakeDataDragon, item } from './support/data-dragon';
-import { resetDatabase } from './support/database';
+import { createTestApp } from '#test/support/app';
+import { syncOutcome } from '#test/support/catalog';
+import { FakeDataDragon, item } from '#test/support/data-dragon';
+import { resetDatabase } from '#test/support/database';
 
 describe('Catalog synchronisation', () => {
   const dataDragon = new FakeDataDragon();
@@ -92,6 +92,28 @@ describe('Catalog synchronisation', () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  it('keeps a body that is not JSON out of its error', async () => {
+    dataDragon.garbled = '<html>internal page</html>';
+
+    const outcome = await sync();
+
+    expect(!outcome.ok && outcome.error.message).toBe(
+      `Data Dragon is not usable: ${baseUrl}/api/versions.json answered a body that is not JSON`,
+    );
+  });
+
+  it('gives up on an answer that never ends', async () => {
+    dataDragon.dripping = true;
+    const soon = AbortSignal.timeout(300);
+    const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(soon);
+
+    const outcome = await sync();
+
+    expect(outcome).toMatchObject({ ok: false, error: { code: 'catalog_source_unavailable' } });
+    expect(timeout).toHaveBeenCalledWith(15_000);
+    timeout.mockRestore();
+  });
+
   it('rolls back everything when a write fails halfway', async () => {
     await sync();
     const before = await snapshot();
@@ -103,6 +125,22 @@ describe('Catalog synchronisation', () => {
 
     await expect(sync()).rejects.toThrow('out of range');
     expect(await snapshot()).toEqual(before);
+  });
+
+  it('does not overwrite a newer version saved during the download', async () => {
+    await sync();
+    dataDragon.version = '1.1.0';
+    dataDragon.whileDownloading = async () => {
+      await database.query(`UPDATE catalog_sync SET version = '3.0.0'`);
+    };
+
+    await expect(sync()).resolves.toEqual({
+      ok: true,
+      value: { status: 'unchanged', version: '3.0.0' },
+    });
+    await expect(database.query('SELECT version FROM catalog_sync')).resolves.toEqual([
+      { version: '3.0.0' },
+    ]);
   });
 
   it('lets only one of two simultaneous synchronisations write', async () => {

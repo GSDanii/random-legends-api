@@ -16,7 +16,14 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "sourceMap": true,
-    "paths": { "#/*": ["./src/*"] },
+    "paths": {
+      "#/*": ["./src/*"],
+      "#shared/*": ["./src/shared/*"],
+      "#champion/*": ["./src/champion/*"],
+      "#user/*": ["./src/user/*"],
+      "#community/*": ["./src/community/*"],
+      "#test/*": ["./test/*"]
+    },
     "rootDir": ".",
     "outDir": "dist"
   },

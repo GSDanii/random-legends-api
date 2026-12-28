@@ -1,10 +1,10 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { createTestApp } from './support/app';
-import { syncOutcome } from './support/catalog';
-import { FakeDataDragon } from './support/data-dragon';
-import { withNewVersionAfterEachQuery } from './support/database';
+import { createTestApp } from '#test/support/app';
+import { syncOutcome } from '#test/support/catalog';
+import { FakeDataDragon } from '#test/support/data-dragon';
+import { withNewVersionAfterEachQuery } from '#test/support/database';
 import { parseSyncEnv } from '#/config/env';
 
 describe('Champions', () => {

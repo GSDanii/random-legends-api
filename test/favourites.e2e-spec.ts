@@ -2,11 +2,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { parseSyncEnv } from '#/config/env';
-import { createTestApp } from './support/app';
-import { syncOutcome } from './support/catalog';
-import { authClient, tokensFrom } from './support/auth';
-import { FakeDataDragon } from './support/data-dragon';
-import { resetDatabase, withNewVersionAfterEachQuery } from './support/database';
+import { createTestApp } from '#test/support/app';
+import { syncOutcome } from '#test/support/catalog';
+import { authClient, tokensFrom } from '#test/support/auth';
+import { FakeDataDragon } from '#test/support/data-dragon';
+import { resetDatabase, withNewVersionAfterEachQuery } from '#test/support/database';
 
 const PATH = '/api/v1/users/me/favourite-champions';
 

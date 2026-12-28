@@ -3,7 +3,6 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
-import { cleanupOpenApiDoc } from 'nestjs-zod';
 
 export const APP_OPTIONS = { bufferLogs: true, bodyParser: false };
 
@@ -22,7 +21,5 @@ export function configureApp(app: NestExpressApplication): void {
     .setVersion('1')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, () =>
-    cleanupOpenApiDoc(SwaggerModule.createDocument(app, config)),
-  );
+  SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, config));
 }

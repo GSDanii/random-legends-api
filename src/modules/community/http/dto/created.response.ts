@@ -1,4 +1,0 @@
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
-
-export class CreatedResponse extends createZodDto(z.object({ id: z.uuid() })) {}
