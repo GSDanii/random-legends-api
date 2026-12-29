@@ -3,6 +3,8 @@ import { CatalogSync } from '#champion/domain/entity/catalog-sync.entity';
 import { ChampionSkin } from '#champion/domain/entity/champion-skin.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
 import { Item } from '#champion/domain/entity/item.entity';
+import { Rune } from '#champion/domain/entity/rune.entity';
+import { SummonerSpell } from '#champion/domain/entity/summoner-spell.entity';
 import type {
   NewCatalog,
   SaveCatalogTransactionalService,
@@ -12,7 +14,7 @@ export class SaveCatalogTypeOrmTransactionalService implements SaveCatalogTransa
   constructor(private readonly dataSource: DataSource) {}
 
   async execute(
-    { sync, champions, items }: NewCatalog,
+    { sync, champions, items, spells, runes }: NewCatalog,
     previousVersion: string | null,
   ): Promise<string | null> {
     return await this.dataSource.transaction(async (manager) => {
@@ -31,6 +33,10 @@ export class SaveCatalogTypeOrmTransactionalService implements SaveCatalogTransa
       const itemRepository = manager.getRepository(Item);
       await itemRepository.updateAll({ available: false });
       await itemRepository.upsert(items, ['id']);
+
+      // Never deleted: old matches still use the ones that are gone.
+      await manager.getRepository(SummonerSpell).upsert(spells, ['id']);
+      await manager.getRepository(Rune).upsert(runes, ['id']);
 
       await manager.getRepository(CatalogSync).upsert(sync, ['id']);
       return null;

@@ -1,4 +1,3 @@
-import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
 import { RankedQueue } from '#player/domain/enum/ranked-queue.enum';
 import { regionOf, RiotRegion } from '#player/domain/enum/riot-region.enum';
 import type {
@@ -12,6 +11,9 @@ import {
   CUSTOM_QUEUE_ID,
   FinishedMatch,
   type MatchParticipant,
+  type MatchRunes,
+  type MatchTeam,
+  type RuneTree,
 } from '#player/domain/value-object/finished-match.value-object';
 import type { RiotId } from '#player/domain/value-object/riot-id.value-object';
 import {
@@ -25,6 +27,9 @@ import type {
   RiotLeagueEntryDto,
   RiotMatchInfoDto,
   RiotParticipantDto,
+  RiotPerksDto,
+  RiotPerkStyleDto,
+  RiotTeamDto,
 } from '#player/infrastructure/repository/riot-api/riot-api.types';
 import { RiotUnavailableException } from '#shared/domain/exception/riot/riot-unavailable.exception';
 import { TtlCache } from '#shared/infrastructure/lib/ttl-cache';
@@ -32,7 +37,7 @@ import type { RiotWrapper } from '#shared/infrastructure/wrapper/riot-wrapper';
 
 const LEAGUE_TTL_MS = 60_000;
 const LEAGUE_CACHE_SIZE = 1_000;
-const MATCH_TTL_MS = 10 * 60_000;
+const MATCH_TTL_MS = 60 * 60_000;
 const MATCH_CACHE_SIZE = 500;
 const BOT_PUUID = 'BOT';
 const CUSTOM_GAME_TYPE = 'CUSTOM_GAME';
@@ -116,11 +121,6 @@ export class RiotPlayerRiotRepository implements RiotPlayerRepository {
     return ids;
   }
 
-  async getMatch({ puuid, platform }: RiotPlayer, matchId: string): Promise<PlayedMatch | null> {
-    const match = await this.download(platform, matchId);
-    return match?.getPlayedBy(puuid) ?? null;
-  }
-
   async getFinishedMatch(
     { platform }: Pick<RiotPlayer, 'platform'>,
     matchId: string,
@@ -161,6 +161,7 @@ const toFinishedMatch = (id: string, info: RiotMatchInfoDto): FinishedMatch => {
       gameEndTimestamp === undefined ? Math.round(gameDuration / 1000) : gameDuration,
     startedAt: new Date(gameStartTimestamp),
     participants: participants.map((participant, index) => toParticipant(participant, index + 1)),
+    teams: info.teams ? toTeams(info.teams) : null,
   });
 };
 
@@ -186,6 +187,61 @@ const toParticipant = (player: RiotParticipantDto, number: number): MatchPartici
     itemIds: [item0, item1, item2, item3, item4, item5, roleBoundItem, item6].filter(
       (item) => item !== 0,
     ),
+    spellIds: [player.summoner1Id, player.summoner2Id]
+      .map((spell) => spell ?? 0)
+      .filter((spell) => spell !== 0),
+    runes: toRunes(player.perks),
+    level: player.champLevel ?? null,
+    largestMultiKill: player.largestMultiKill ?? null,
+    visionScore: player.visionScore ?? null,
+    wardsPlaced: player.wardsPlaced ?? null,
+    wardsKilled: player.wardsKilled ?? null,
+    controlWards: player.detectorWardsPlaced ?? null,
+    damageTaken: player.totalDamageTaken ?? null,
+  };
+};
+
+const toRuneTree = (tree: RiotPerkStyleDto | undefined): RuneTree | null => {
+  const style = tree?.style;
+  const selections = tree?.selections?.map(({ perk }) => perk ?? 0) ?? [];
+  if (!style || selections.length === 0 || selections.includes(0)) return null;
+  return { style, selections };
+};
+
+const toRunes = (perks: RiotPerksDto | null | undefined): MatchRunes | null => {
+  const tree = (description: string) =>
+    toRuneTree(perks?.styles?.find((style) => style.description === description));
+  const primary = tree('primaryStyle');
+  const secondary = tree('subStyle');
+  return primary && secondary ? { primary, secondary } : null;
+};
+
+// A team that lacks what every match has would be shown with made up zeros, so none is.
+const toTeams = (teams: RiotTeamDto[]): MatchTeam[] | null => {
+  const found = teams.map(toTeam).filter((team) => team !== null);
+  return found.length === teams.length ? found : null;
+};
+
+const toTeam = ({ teamId, objectives, bans }: RiotTeamDto): MatchTeam | null => {
+  const team = teamId ?? null;
+  const towers = objectives?.tower?.kills ?? null;
+  const dragons = objectives?.dragon?.kills ?? null;
+  const barons = objectives?.baron?.kills ?? null;
+  const heralds = objectives?.riftHerald?.kills ?? null;
+  if (team === null || towers === null || dragons === null || barons === null || heralds === null) {
+    return null;
+  }
+  return {
+    team,
+    objectives: {
+      towers,
+      dragons,
+      barons,
+      heralds,
+      voidgrubs: objectives?.horde?.kills ?? null,
+      atakhan: objectives?.atakhan?.kills ?? null,
+    },
+    banKeys: (bans ?? []).map(({ championId }) => championId ?? 0).filter((key) => key > 0),
   };
 };
 

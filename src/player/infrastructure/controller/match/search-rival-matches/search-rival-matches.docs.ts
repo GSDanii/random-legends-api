@@ -8,7 +8,8 @@ export const SearchRivalMatchesDocs = () =>
     ApiTags('player'),
     ApiBearerAuth(),
     ApiOkResponse({
-      description: 'The most recent matches first. An empty page is the end',
+      description:
+        'The most recent matches first. Those where the game hid the player are left out, so a page may bring fewer than asked, or none before the end',
       type: MatchPageResponse,
     }),
     ApiProblemResponse(400, 'A query parameter is not valid'),

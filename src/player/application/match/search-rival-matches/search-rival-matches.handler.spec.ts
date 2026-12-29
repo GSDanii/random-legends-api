@@ -2,10 +2,11 @@ import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
 import { MatchViewBuilder } from '#player/application/match/match-view-builder.service';
 import { MatchType } from '#player/domain/enum/match-type.enum';
 import { MatchGetter } from '#player/domain/service/match-getter.service';
+import { MatchHistory } from '#player/domain/service/match-history.service';
 import { RiotAccountGetter } from '#player/domain/service/riot-account-getter.service';
 import type { FinishedMatch } from '#player/domain/value-object/finished-match.value-object';
 import { ParticipantNotFoundException } from '#shared/domain/exception/player/participant-not-found.exception';
-import { getAFinishedMatch, getARiotAccount } from '#test/entity-factory';
+import { getAFinishedMatch, getAParticipant, getARiotAccount } from '#test/entity-factory';
 import { CatalogMockRepository } from '#test/mocks/champion/catalog.mock-repository';
 import { RiotAccountMockRepository } from '#test/mocks/player/riot-account.mock-repository';
 import { RiotPlayerMockRepository } from '#test/mocks/player/riot-player.mock-repository';
@@ -42,9 +43,22 @@ describe('SearchRivalMatchesHandler', () => {
         ],
       ]),
     );
+    catalog.getSpellPictures.mockResolvedValue(
+      new Map([
+        [
+          4,
+          {
+            id: 4,
+            name: 'Flash',
+            imageUrl: 'f',
+          },
+        ],
+      ]),
+    );
+    catalog.getRunePictures.mockResolvedValue(new Map());
     handler = new SearchRivalMatchesHandler(
       new MatchGetter(new RiotAccountGetter(accounts), players),
-      players,
+      new MatchHistory(players),
       new MatchViewBuilder(new CatalogGetter(catalog)),
     );
   });
@@ -60,6 +74,7 @@ describe('SearchRivalMatchesHandler', () => {
         win: false,
       }),
     ]);
+    expect(found[0]?.lineup.map(({ isOwner }) => isOwner)).toEqual([false, true, false]);
     expect(JSON.stringify(found)).not.toContain('puuid');
     expect(players.getMatchIds).toHaveBeenCalledWith(
       {
@@ -82,6 +97,25 @@ describe('SearchRivalMatchesHandler', () => {
     });
 
     await expect(search()).resolves.toEqual([]);
+  });
+
+  it('leaves out the matches where the game hid the rival', async () => {
+    riotHas({
+      hidden: getAFinishedMatch({
+        id: 'hidden',
+        participants: [
+          getAParticipant({
+            puuid: 'puuid-2',
+            riotId: null,
+          }),
+        ],
+      }),
+      EUW1_9: getAFinishedMatch({ id: 'EUW1_9' }),
+    });
+
+    const found = await search();
+
+    expect(found.map(({ id }) => id)).toEqual(['EUW1_9']);
   });
 
   it('asks nothing about a hidden player', async () => {

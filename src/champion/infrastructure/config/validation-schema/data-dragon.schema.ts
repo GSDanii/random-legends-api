@@ -28,6 +28,22 @@ interface ItemEntry {
   requiredAlly?: string;
 }
 
+interface SpellEntry {
+  key: number;
+  name: string;
+  image: { full: string };
+}
+
+interface RuneEntry {
+  id: number;
+  name: string;
+  icon: string;
+}
+
+interface RuneStyleEntry extends RuneEntry {
+  slots: { runes: RuneEntry[] }[];
+}
+
 const options: Joi.ValidationOptions = {
   presence: 'required',
   convert: false,
@@ -97,4 +113,33 @@ export const itemsFileSchema = Joi.object<{ data: Record<string, ItemEntry> }>({
   data: recordOf(itemSchema, Joi.string().pattern(/^\d+$/)),
 })
   .unknown()
+  .prefs(options);
+
+export const spellsFileSchema = Joi.object<{ data: Record<string, SpellEntry> }>({
+  data: recordOf(
+    Joi.object({
+      key: numericText(),
+      name: Joi.string(),
+      image: Joi.object({ full: Joi.string().pattern(/^\w+\.png$/) }).unknown(),
+    }).unknown(),
+  ),
+})
+  .unknown()
+  .prefs(options);
+
+const runeKeys = {
+  id: Joi.number().integer(),
+  name: Joi.string(),
+  icon: Joi.string().pattern(/^perk-images(\/[\w-]+)+\.png$/),
+};
+
+export const runeStylesFileSchema = Joi.array()
+  .items(
+    Joi.object<RuneStyleEntry>({
+      ...runeKeys,
+      slots: Joi.array().items(
+        Joi.object({ runes: Joi.array().items(Joi.object(runeKeys).unknown()) }).unknown(),
+      ),
+    }).unknown(),
+  )
   .prefs(options);

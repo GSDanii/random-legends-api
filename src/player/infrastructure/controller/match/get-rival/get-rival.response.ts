@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { LeagueEntryResponse } from '#player/infrastructure/controller/league/get-league/get-league.response';
-import { RiotIdResponse } from '#player/infrastructure/controller/match/get-match/get-match.response';
+import { RiotIdResponse } from '#player/infrastructure/controller/match/search-matches/search-matches.response';
 
 export class RivalResponse {
   @ApiProperty({ type: RiotIdResponse })

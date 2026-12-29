@@ -5,11 +5,11 @@ import type { CatalogEntries } from '#champion/domain/repository/catalog.reposit
 import { Comment } from '#community/domain/entity/comment.entity';
 import type { PostRecord } from '#community/domain/repository/post.repository';
 import type { Actor } from '#community/domain/value-object/actor.value-object';
-import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
 import {
   FinishedMatch,
   type FinishedMatchProps,
   type MatchParticipant,
+  type MatchTeam,
 } from '#player/domain/value-object/finished-match.value-object';
 import { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
@@ -167,6 +167,29 @@ export const getAParticipant = (overrides: Partial<MatchParticipant> = {}): Matc
   damage: 20_000,
   gold: 12_000,
   itemIds: [1001],
+  spellIds: [4],
+  runes: null,
+  level: 18,
+  largestMultiKill: 1,
+  visionScore: 20,
+  wardsPlaced: 8,
+  wardsKilled: 2,
+  controlWards: 1,
+  damageTaken: 15_000,
+  ...overrides,
+});
+
+export const getATeam = (team: number, overrides: Partial<MatchTeam> = {}): MatchTeam => ({
+  team,
+  objectives: {
+    towers: 9,
+    dragons: 3,
+    barons: 1,
+    heralds: 1,
+    voidgrubs: 3,
+    atakhan: null,
+  },
+  banKeys: [],
   ...overrides,
 });
 
@@ -194,22 +217,6 @@ export const getAFinishedMatch = (overrides: Partial<FinishedMatchProps> = {}): 
         riotId: null,
       }),
     ],
+    teams: [getATeam(100), getATeam(200)],
     ...overrides,
   });
-
-export const getAPlayedMatch = (id: string, overrides: Partial<PlayedMatch> = {}): PlayedMatch => ({
-  id,
-  championKey: 103,
-  queueId: 420,
-  position: 'MIDDLE',
-  win: true,
-  remake: false,
-  kills: 1,
-  deaths: 2,
-  assists: 3,
-  minions: 150,
-  itemIds: [1001],
-  durationSeconds: 1800,
-  startedAt: new Date('2026-01-01T00:00:00.000Z'),
-  ...overrides,
-});

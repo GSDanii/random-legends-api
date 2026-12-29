@@ -5,6 +5,5 @@ export class RiotPlayerMockRepository implements RiotPlayerRepository {
   existsOnPlatform = jest.fn();
   getLeague = jest.fn();
   getMatchIds = jest.fn();
-  getMatch = jest.fn();
   getFinishedMatch = jest.fn();
 }

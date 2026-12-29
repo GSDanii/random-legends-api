@@ -1,4 +1,3 @@
-import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
 import type { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import type { MatchType } from '#player/domain/enum/match-type.enum';
 import type { RankedQueue } from '#player/domain/enum/ranked-queue.enum';
@@ -36,7 +35,6 @@ export abstract class RiotPlayerRepository {
   abstract existsOnPlatform(player: RiotPlayer): Promise<boolean>;
   abstract getLeague(player: RiotPlayer): Promise<LeagueEntry[]>;
   abstract getMatchIds(player: RiotPlayer, criteria: MatchIdCriteria): Promise<string[]>;
-  abstract getMatch(player: RiotPlayer, matchId: string): Promise<PlayedMatch | null>;
   // Kept in memory for a while: it carries data of other players, which are never saved.
   abstract getFinishedMatch(
     player: Pick<RiotPlayer, 'platform'>,
