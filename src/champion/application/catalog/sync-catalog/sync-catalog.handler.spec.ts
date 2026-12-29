@@ -1,3 +1,5 @@
+import { Rune } from '#champion/domain/entity/rune.entity';
+import { SummonerSpell } from '#champion/domain/entity/summoner-spell.entity';
 import { CatalogIncompleteException } from '#shared/domain/exception/champion/catalog-incomplete.exception';
 import { DataDragonUnavailableException } from '#shared/domain/exception/champion/data-dragon-unavailable.exception';
 import { getAChampion, getAPublishedItem, getMinimumItems } from '#test/entity-factory';
@@ -9,6 +11,9 @@ import { SyncCatalogHandler } from './sync-catalog.handler';
 const now = new Date('2026-01-01T00:00:00.000Z');
 const champion = getAChampion();
 const items = getMinimumItems();
+const spells = [SummonerSpell.create(4, 'Flash', 'SummonerFlash.png')];
+const runes = [Rune.create(8100, 'Domination', 'perk-images/Styles/7200_Domination.png')];
+const download = { champions: [champion], items, spells, runes };
 
 describe('SyncCatalogHandler', () => {
   let published: PublishedCatalogMockRepository;
@@ -22,9 +27,10 @@ describe('SyncCatalogHandler', () => {
   beforeEach(() => {
     published = new PublishedCatalogMockRepository();
     published.getLatestVersion.mockResolvedValue('2.0.0');
-    published.getCatalog.mockResolvedValue({ champions: [champion], items });
+    published.getCatalog.mockResolvedValue(download);
     catalog = new CatalogMockRepository();
     catalog.getVersion.mockResolvedValue(null);
+    catalog.hasSpellsAndRunes.mockResolvedValue(true);
     saveCatalog = new SaveCatalogMockTransactionalService();
     saveCatalog.execute.mockResolvedValue(null);
     handler = new SyncCatalogHandler(published, catalog, saveCatalog);
@@ -32,7 +38,7 @@ describe('SyncCatalogHandler', () => {
 
   it('saves the champions and the items a build can use', async () => {
     published.getCatalog.mockResolvedValue({
-      champions: [champion],
+      ...download,
       items: [
         ...items,
         getAPublishedItem(10_000),
@@ -74,6 +80,8 @@ describe('SyncCatalogHandler', () => {
           },
           ...usable,
         ].map((item) => expect.objectContaining(item) as object),
+        spells,
+        runes,
       },
       null,
     );
@@ -90,6 +98,20 @@ describe('SyncCatalogHandler', () => {
     expect(saveCatalog.execute).not.toHaveBeenCalled();
   });
 
+  it('downloads a version it already has again when spells or runes are missing', async () => {
+    catalog.getVersion.mockResolvedValue('2.0.0');
+    catalog.hasSpellsAndRunes.mockResolvedValue(false);
+
+    await expect(handler.handle()).resolves.toMatchObject({
+      status: 'synced',
+      version: '2.0.0',
+    });
+    expect(saveCatalog.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ spells, runes }),
+      '2.0.0',
+    );
+  });
+
   it('reports the version another synchronisation saved first', async () => {
     catalog.getVersion.mockResolvedValue('1.0.0');
     saveCatalog.execute.mockResolvedValue('3.0.0');
@@ -102,21 +124,11 @@ describe('SyncCatalogHandler', () => {
   });
 
   it.each([
-    ['no champions', { champions: [], items }],
-    [
-      'no boots',
-      {
-        champions: [champion],
-        items: items.slice(1),
-      },
-    ],
-    [
-      'four legendary items',
-      {
-        champions: [champion],
-        items: items.slice(0, 5),
-      },
-    ],
+    ['no champions', { ...download, champions: [] }],
+    ['no boots', { ...download, items: items.slice(1) }],
+    ['four legendary items', { ...download, items: items.slice(0, 5) }],
+    ['no summoner spells', { ...download, spells: [] }],
+    ['no runes', { ...download, runes: [] }],
   ])('rejects a catalog with %s', async (_case, incomplete) => {
     published.getCatalog.mockResolvedValue(incomplete);
 

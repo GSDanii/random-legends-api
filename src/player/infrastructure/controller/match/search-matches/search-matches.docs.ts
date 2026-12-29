@@ -14,6 +14,5 @@ export const SearchMatchesDocs = () =>
     ApiProblemResponse(400, 'A query parameter is not valid'),
     ApiProblemResponse(401, 'A valid access token is required'),
     ApiProblemResponse(404, 'No Riot account is linked'),
-    ApiProblemResponse(409, 'The linked account changed meanwhile'),
     ApiProblemResponse(503, 'Riot is not available'),
   );

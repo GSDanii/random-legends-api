@@ -13,6 +13,15 @@ export class ChampionSummaryResponse {
   @ApiProperty({ type: [String] })
   declare readonly tags: string[];
 
-  @ApiProperty({ format: 'uri' })
+  @ApiProperty({
+    format: 'uri',
+    description: 'Square icon, 120 x 120',
+  })
   declare readonly imageUrl: string;
+
+  @ApiProperty({
+    format: 'uri',
+    description: 'Tall portrait, 308 x 560',
+  })
+  declare readonly portraitUrl: string;
 }

@@ -44,6 +44,19 @@ export const item = (name: string, overrides: object = {}) => ({
   ...overrides,
 });
 
+const spell = (id: string, key: number, name: string) => ({
+  id,
+  key: String(key),
+  name,
+  image: { full: `${id}.png` },
+});
+
+const rune = (id: number, name: string, icon: string) => ({
+  id,
+  name,
+  icon: `perk-images/Styles/${icon}.png`,
+});
+
 function publishedData() {
   return {
     champions: {
@@ -112,6 +125,20 @@ function publishedData() {
         },
       }),
     } as Record<string, object>,
+    spells: {
+      SummonerFlash: spell('SummonerFlash', 4, 'Flash'),
+      SummonerBarrier: spell('SummonerBarrier', 21, 'Barrier'),
+      SummonerBarrier_Jade: spell('SummonerBarrier_Jade', 2201, 'Barrier'),
+    } as Record<string, object>,
+    runeStyles: [
+      {
+        ...rune(8100, 'Domination', '7200_Domination'),
+        slots: [
+          { runes: [rune(8112, 'Electrocute', 'Domination/Electrocute/Electrocute')] },
+          { runes: [rune(8139, 'Taste of Blood', 'Domination/TasteOfBlood/GreenTerror')] },
+        ],
+      },
+    ],
   };
 }
 
@@ -148,6 +175,8 @@ export class FakeDataDragon {
 
     if (path === '/api/versions.json') return send([this.version, 'lolpatch_3.7']);
     if (path === `${root}/item.json`) return send({ data: this.data.items });
+    if (path === `${root}/summoner.json`) return send({ data: this.data.spells });
+    if (path === `${root}/runesReforged.json`) return send(this.data.runeStyles);
     if (path === `${root}/championFull.json`) {
       this.held.push(() => send({ data: this.data.champions }));
       if (this.held.length >= this.holdUntil) void this.release();

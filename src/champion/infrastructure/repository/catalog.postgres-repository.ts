@@ -1,12 +1,15 @@
-import type { DataSource } from 'typeorm';
+import { type DataSource, In } from 'typeorm';
 import { CatalogSync } from '#champion/domain/entity/catalog-sync.entity';
 import { Champion } from '#champion/domain/entity/champion.entity';
 import type { ChampionTag } from '#champion/domain/enum/champion-tag.enum';
 import { ItemKind } from '#champion/domain/enum/item-kind.enum';
+import { Rune } from '#champion/domain/entity/rune.entity';
+import { SummonerSpell } from '#champion/domain/entity/summoner-spell.entity';
 import type {
   BuildItem,
   BuildPool,
   CatalogEntries,
+  CatalogPicture,
   CatalogRepository,
 } from '#champion/domain/repository/catalog.repository';
 import type { ChampionSummary } from '#champion/domain/repository/champion.repository';
@@ -39,6 +42,14 @@ export class CatalogPostgresRepository implements CatalogRepository {
   async getVersion(): Promise<string | null> {
     const synced = await this.dataSource.getRepository(CatalogSync).findOneBy({ id: true });
     return synced?.version ?? null;
+  }
+
+  async hasSpellsAndRunes(): Promise<boolean> {
+    const [hasSpells, hasRunes] = await Promise.all([
+      this.dataSource.getRepository(SummonerSpell).exists(),
+      this.dataSource.getRepository(Rune).exists(),
+    ]);
+    return hasSpells && hasRunes;
   }
 
   async getBuildPool(tag?: ChampionTag): Promise<BuildPool> {
@@ -130,5 +141,71 @@ export class CatalogPostgresRepository implements CatalogRepository {
         ]),
       ),
     };
+  }
+
+  async getItemPictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
+    const [version, { items }] = await Promise.all([
+      this.getVersion(),
+      this.getChampionsAndItems([], ids),
+    ]);
+    return new Map(
+      ids.map((id) => [
+        id,
+        items.get(id) ?? {
+          id,
+          name: null,
+          imageUrl: version && this.urls.itemImage(version, id),
+        },
+      ]),
+    );
+  }
+
+  async getSpellPictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
+    // One statement for the spells and the version their images are under.
+    const rows = await this.dataSource
+      .getRepository(SummonerSpell)
+      .createQueryBuilder('spell')
+      .innerJoin(CatalogSync, 'sync', 'TRUE')
+      .select([
+        'spell.id AS id',
+        'spell.name AS name',
+        'spell.image AS image',
+        'sync.version AS version',
+      ])
+      .where('spell.id = ANY (:ids)', { ids })
+      .getRawMany<{ id: number; name: string; image: string; version: string }>();
+    const found = new Map(
+      rows.map(({ id, name, image, version }) => [
+        id,
+        { id, name, imageUrl: this.urls.spellImage(version, image) },
+      ]),
+    );
+    return new Map(
+      ids.map((id) => [
+        id,
+        found.get(id) ?? {
+          id,
+          name: null,
+          imageUrl: null,
+        },
+      ]),
+    );
+  }
+
+  async getRunePictures(ids: readonly number[]): Promise<ReadonlyMap<number, CatalogPicture>> {
+    const runes = await this.dataSource.getRepository(Rune).findBy({ id: In(ids) });
+    const found = new Map(
+      runes.map(({ id, name, icon }) => [id, { id, name, imageUrl: this.urls.runeIcon(icon) }]),
+    );
+    return new Map(
+      ids.map((id) => [
+        id,
+        found.get(id) ?? {
+          id,
+          name: null,
+          imageUrl: null,
+        },
+      ]),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { parseSyncEnv } from '#/config/env';
+import { CatalogGetter } from '#champion/domain/service/catalog-getter.service';
 import { createTestApp } from '#test/support/app';
 import { syncOutcome } from '#test/support/catalog';
 import { FakeDataDragon, item } from '#test/support/data-dragon';
@@ -17,10 +18,11 @@ describe('Catalog synchronisation', () => {
   // xmin changes whenever a row is written, so equal snapshots mean nothing was touched.
   const snapshot = () =>
     Promise.all(
-      ['champions', 'champion_skins', 'items', 'catalog_sync'].map((table) =>
-        database.query<object[]>(
-          `SELECT xmin::text AS written_by, t.* FROM ${table} t ORDER BY t::text`,
-        ),
+      ['champions', 'champion_skins', 'items', 'catalog_sync', 'summoner_spells', 'runes'].map(
+        (table) =>
+          database.query<object[]>(
+            `SELECT xmin::text AS written_by, t.* FROM ${table} t ORDER BY t::text`,
+          ),
       ),
     );
 
@@ -53,6 +55,94 @@ describe('Catalog synchronisation', () => {
 
     const [champions, skins, items] = await snapshot();
     expect([champions?.length, skins?.length, items?.length]).toEqual([4, 5, 6]);
+  });
+
+  it('stores every spell, the runes and their styles', async () => {
+    await sync();
+
+    await expect(database.query('SELECT id FROM summoner_spells ORDER BY id')).resolves.toEqual([
+      { id: 4 },
+      { id: 21 },
+      { id: 2201 },
+    ]);
+    await expect(database.query('SELECT id FROM runes ORDER BY id')).resolves.toEqual([
+      { id: 8100 },
+      { id: 8112 },
+      { id: 8139 },
+    ]);
+  });
+
+  it('fills in missing spells and runes without a new version', async () => {
+    await sync();
+    await database.query('TRUNCATE summoner_spells, runes');
+
+    await expect(sync()).resolves.toMatchObject({
+      ok: true,
+      value: {
+        status: 'synced',
+        version: '1.0.0',
+      },
+    });
+    await expect(database.query('SELECT id FROM summoner_spells')).resolves.toHaveLength(3);
+    await expect(database.query('SELECT id FROM runes')).resolves.toHaveLength(3);
+  });
+
+  it('keeps the spells and runes a new version no longer has', async () => {
+    await sync();
+    dataDragon.version = '1.1.0';
+    delete dataDragon.data.spells['SummonerBarrier_Jade'];
+    dataDragon.data.runeStyles[0]?.slots.pop();
+
+    await expect(sync()).resolves.toMatchObject({ ok: true });
+
+    await expect(database.query('SELECT id FROM summoner_spells')).resolves.toHaveLength(3);
+    await expect(database.query('SELECT id FROM runes')).resolves.toHaveLength(3);
+  });
+
+  it('describes the spells and runes it is asked for, known or not', async () => {
+    await sync();
+    const catalog = app.get(CatalogGetter);
+
+    await expect(catalog.getSpellPictures([4, 999])).resolves.toEqual(
+      new Map([
+        [
+          4,
+          {
+            id: 4,
+            name: 'Flash',
+            imageUrl: `${process.env.DATA_DRAGON_URL}/cdn/1.0.0/img/spell/SummonerFlash.png`,
+          },
+        ],
+        [
+          999,
+          {
+            id: 999,
+            name: null,
+            imageUrl: null,
+          },
+        ],
+      ]),
+    );
+    await expect(catalog.getRunePictures([8100, 999])).resolves.toEqual(
+      new Map([
+        [
+          8100,
+          {
+            id: 8100,
+            name: 'Domination',
+            imageUrl: `${process.env.DATA_DRAGON_URL}/cdn/img/perk-images/Styles/7200_Domination.png`,
+          },
+        ],
+        [
+          999,
+          {
+            id: 999,
+            name: null,
+            imageUrl: null,
+          },
+        ],
+      ]),
+    );
   });
 
   it('writes and downloads nothing for a version it already has', async () => {
@@ -99,6 +189,7 @@ describe('Catalog synchronisation', () => {
     ['an error status', () => (dataDragon.failing = true)],
     ['an unexpected format', () => (dataDragon.data.champions['Annie'] = { id: 'Annie' })],
     ['too few legendary items', () => delete dataDragon.data.items['3035']],
+    ['no runes', () => (dataDragon.data.runeStyles = [])],
   ])('keeps the previous catalog after %s', async (_case, breakSource) => {
     await sync();
     const before = await snapshot();

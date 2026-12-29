@@ -111,6 +111,7 @@ describe('Champion rotation', () => {
           title: 'the Sona',
           tags: ['Support'],
           imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Sona.png`,
+          portraitUrl: `${baseUrl}/cdn/img/champion/loading/Sona_0.jpg`,
         },
       ]);
       expect(riot.requests).toEqual([

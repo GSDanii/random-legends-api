@@ -4,7 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { parseSyncEnv } from '#/config/env';
 import { createTestApp } from '#test/support/app';
-import { signUp } from '#test/support/auth';
+import { authClient, signUp, tokensFrom } from '#test/support/auth';
 import { syncOutcome } from '#test/support/catalog';
 import { FakeDataDragon } from '#test/support/data-dragon';
 import { resetDatabase } from '#test/support/database';
@@ -16,6 +16,8 @@ const NAME = 'SentinelName';
 const ACCOUNT = '/api/v1/users/me/riot-account';
 const LEAGUE = `${ACCOUNT}/league`;
 const MATCHES = `${ACCOUNT}/matches`;
+// The fake players are named after their id, which is the only place where it may show up.
+const LEAKED_ID = /"puuid"|(?<!Name of )(sentinel|rival|hidden)-puuid/;
 
 const riotId = (name: string, tag: string, region = 'europe') =>
   `/${region}/riot/account/v1/accounts/by-riot-id/${name}/${tag}`;
@@ -38,6 +40,8 @@ const participant = (puuid: string, overrides: object = {}) => ({
   assists: 9,
   totalMinionsKilled: 180,
   neutralMinionsKilled: 12,
+  totalDamageDealtToChampions: 24_500,
+  goldEarned: 13_200,
   item0: 3089,
   item1: 0,
   item2: 1001,
@@ -45,6 +49,9 @@ const participant = (puuid: string, overrides: object = {}) => ({
   item4: 0,
   item5: 0,
   item6: 3340,
+  teamId: 100,
+  riotIdGameName: `Name of ${puuid}`,
+  riotIdTagline: 'EUW',
   summonerName: 'ignored',
   ...overrides,
 });
@@ -136,15 +143,11 @@ describe('Player', () => {
     riot.requests.length = 0;
   };
   const idsOf = ({ body }: request.Response) => (body as Matches).items.map(({ id }) => id);
-  const savedIds = async () => {
-    const rows = await database.query<{ id: string }[]>(
-      'SELECT match_id AS id FROM player_matches ORDER BY match_id',
-    );
-    return rows.map(({ id }) => id);
-  };
   const paths = () => riot.requests.map(({ path }) => path);
-  const arrives = async (path: string) => {
-    while (!paths().includes(path)) await new Promise((resolve) => setTimeout(resolve, 5));
+  // Access tokens expire before the matches do.
+  const logInAgain = async () => {
+    const response = await authClient(app).login('alice@example.com').expect(200);
+    token = tokensFrom(response).accessToken;
   };
   const sync = async () => {
     const env = parseSyncEnv({ ...process.env, DATA_DRAGON_URL: baseUrl });
@@ -332,36 +335,19 @@ describe('Player', () => {
       expect(response.body).toMatchObject({ code: 'unauthenticated' });
     });
 
-    it('keeps the matches when the same player is linked again', async () => {
+    it('takes the new name when the same player is linked again', async () => {
       await linked();
-      riotHasMatches('M1');
-      await get(MATCHES).expect(200);
-
       riot.reply(riotId('Renamed', 'EUW'), {
         body: {
           puuid: PUUID,
           gameName: 'Renamed',
         },
       });
+
       await link({ gameName: 'Renamed' }).expect(204);
 
       const response = await get(ACCOUNT).expect(200);
       expect(response.body).toMatchObject({ gameName: 'Renamed' });
-      await expect(savedIds()).resolves.toEqual(['M1']);
-    });
-
-    it.each([
-      ['another player is linked', () => link({ gameName: 'Other' }).expect(204)],
-      ['the account is unlinked', () => unlink().expect(204)],
-    ])('drops the matches when %s', async (_case, change) => {
-      await linked();
-      riotHasMatches('M1');
-      await get(MATCHES).expect(200);
-      riotHasPlayer('other-puuid', 'Other');
-
-      await change();
-
-      await expect(savedIds()).resolves.toEqual([]);
     });
   });
 
@@ -527,9 +513,36 @@ describe('Player', () => {
             deaths: 2,
             assists: 9,
             minions: 192,
-            itemIds: [3089, 1001, 3340],
+            items: [3089, 1001, 3340].map((id) => ({
+              id,
+              name: null,
+              imageUrl: `${baseUrl}/cdn/1.0.0/img/item/${id}.png`,
+            })),
             durationSeconds: 1800,
             startedAt: '2026-12-01T10:00:00.000Z',
+            level: null,
+            spells: [],
+            runes: null,
+            damage: 24_500,
+            gold: 13_200,
+            visionScore: null,
+            largestMultiKill: null,
+            killParticipation: 16 / 106,
+            highlights: [],
+            lineup: ['someone-else', PUUID].map((puuid, index) => ({
+              number: index + 1,
+              team: 100,
+              riotId: {
+                gameName: `Name of ${puuid}`,
+                tagLine: 'EUW',
+              },
+              champion: {
+                id: 'Ahri',
+                name: 'Ahri',
+                imageUrl: `${baseUrl}/cdn/1.0.0/img/champion/Ahri.png`,
+              },
+              isOwner: puuid === PUUID,
+            })),
           },
         ],
         page: 1,
@@ -639,21 +652,19 @@ describe('Player', () => {
       riot.reply(matchPath('M3'), { ...match('M3'), delayMs: 100 });
 
       await get(MATCHES).expect(503);
-      await expect(savedIds()).resolves.toEqual(['M2', 'M3']);
       riot.requests.length = 0;
 
       await get(MATCHES).expect(200);
       expect(paths()).toEqual([idsPath(), matchPath('M1')]);
     });
 
-    it('answers two requests that download the same match at once', async () => {
+    it('shares one download between two requests made at once', async () => {
       riotHasMatches('M1');
       riot.reply(matchPath('M1'), { ...match('M1'), delayMs: 100 });
 
       await Promise.all([get(MATCHES).expect(200), get(MATCHES).expect(200)]);
 
-      expect(paths().filter((path) => path === matchPath('M1'))).toHaveLength(2);
-      await expect(savedIds()).resolves.toEqual(['M1']);
+      expect(paths().filter((path) => path === matchPath('M1'))).toHaveLength(1);
     });
 
     it('keeps the longest of the pauses that Riot asks for at once', async () => {
@@ -676,7 +687,16 @@ describe('Player', () => {
     });
 
     it('leaves out custom games and matches that are gone or are of others', async () => {
-      riotHasMatches('custom', 'gone', 'foreign', 'M1');
+      riotHasMatches('custom', 'own-queue', 'gone', 'foreign', 'M1');
+      riot.reply(
+        matchPath('own-queue'),
+        match('own-queue', {
+          info: {
+            queueId: 3100,
+            gameType: 'CUSTOM_GAME',
+          },
+        }),
+      );
       riot.reply(matchPath('custom'), match('custom', { info: { queueId: 0 } }));
       riot.reply(matchPath('gone'), { status: 404 });
       riot.reply(matchPath('foreign'), match('foreign', { puuid: 'not-the-player' }));
@@ -684,7 +704,6 @@ describe('Player', () => {
       const response = await get(MATCHES).expect(200);
 
       expect(idsOf(response)).toEqual(['M1']);
-      await expect(savedIds()).resolves.toEqual(['M1']);
     });
 
     it.each<[string, RiotReply]>([
@@ -697,7 +716,7 @@ describe('Player', () => {
       await get(MATCHES).expect(503);
     });
 
-    it('keeps the data of two users with the same account apart', async () => {
+    it('downloads a match once for every user that played it', async () => {
       const bob = await newUser('bobby');
       await linked(PUUID, bob);
       riotHasMatches('M1');
@@ -705,48 +724,588 @@ describe('Player', () => {
       riot.requests.length = 0;
 
       await get(MATCHES, bob).expect(200);
-      expect(paths()).toEqual([idsPath(), matchPath('M1')]);
 
-      await unlink(bob).expect(204);
-      riot.requests.length = 0;
-      await get(MATCHES).expect(200);
       expect(paths()).toEqual([idsPath()]);
     });
 
-    it.each([
-      ['another player is linked', () => link({ gameName: 'Other' }).expect(204)],
-      ['the account is unlinked', () => unlink().expect(204)],
-    ])('does not mix accounts when %s during a download', async (_case, change) => {
-      riotHasMatches('M1');
-      riot.reply(matchPath('M1'), { ...match('M1'), delayMs: 300 });
-      riotHasPlayer('other-puuid', 'Other');
-      // A supertest request is only sent once it is awaited or given a callback.
-      const pending = Promise.resolve(get(MATCHES));
-      await arrives(matchPath('M1'));
+    it('costs six calls for a page of five, and one while it is cached', async () => {
+      riotHasMatches('M1', 'M2', 'M3', 'M4', 'M5');
+      await get(MATCHES).expect(200);
+      expect(riot.requests).toHaveLength(6);
 
-      await change();
+      pass(59 * 60);
+      await logInAgain();
+      await get(MATCHES).expect(200);
+      expect(riot.requests).toHaveLength(7);
 
-      const response = await pending;
-      expect(response.status).toBe(409);
-      expect(response.body).toMatchObject({ code: 'conflict' });
-      await expect(savedIds()).resolves.toEqual([]);
+      pass(60);
+      await get(MATCHES).expect(200);
+      expect(riot.requests).toHaveLength(13);
     });
 
-    it('answers 401 when the user is deleted during a download', async () => {
+    const runeTrees = (keystone: number, style = 8100) => ({
+      styles: [
+        {
+          description: 'primaryStyle',
+          style,
+          selections: [keystone, 8139, 9999, 9998].map((perk) => ({ perk })),
+        },
+        {
+          description: 'subStyle',
+          style: 8300,
+          selections: [8304, 8345].map((perk) => ({ perk })),
+        },
+      ],
+    });
+    const extras = {
+      champLevel: 16,
+      summoner1Id: 4,
+      summoner2Id: 999,
+      perks: runeTrees(8112),
+      largestMultiKill: 3,
+      visionScore: 31,
+      wardsPlaced: 12,
+      wardsKilled: 5,
+      detectorWardsPlaced: 4,
+      totalDamageTaken: 22_000,
+    };
+    const flash = () => ({
+      id: 4,
+      name: 'Flash',
+      imageUrl: `${baseUrl}/cdn/1.0.0/img/spell/SummonerFlash.png`,
+    });
+    const unknown = (id: number) => ({
+      id,
+      name: null,
+      imageUrl: null,
+    });
+    const known = (id: number, name: string) => expect.objectContaining({ id, name }) as object;
+
+    it('adds level, spells, runes, vision and multi kills', async () => {
       riotHasMatches('M1');
-      riot.reply(matchPath('M1'), { ...match('M1'), delayMs: 300 });
-      const pending = Promise.resolve(get(MATCHES));
-      await arrives(matchPath('M1'));
+      riot.reply(matchPath('M1'), match('M1', { player: extras }));
 
-      await database.query('DELETE FROM users');
+      const response = await get(MATCHES).expect(200);
 
-      const response = await pending;
-      expect(response.status).toBe(401);
-      expect(response.body).toMatchObject({ code: 'unauthenticated' });
+      expect(response.body).toMatchObject({
+        items: [
+          {
+            level: 16,
+            spells: [flash(), unknown(999)],
+            runes: {
+              keystone: known(8112, 'Electrocute'),
+              secondary: unknown(8300),
+            },
+            visionScore: 31,
+            largestMultiKill: 3,
+          },
+        ],
+      });
+    });
+
+    it.each([
+      ['without styles', { styles: [] }],
+      ['with ids at 0', runeTrees(0)],
+      ['with a tree at 0', runeTrees(8112, 0)],
+      ['without any field', {}],
+    ])('has no runes when Riot sends perks %s', async (_case, perks) => {
+      riotHasMatches('M1');
+      riot.reply(
+        matchPath('M1'),
+        match('M1', {
+          player: {
+            perks,
+            summoner1Id: 0,
+          },
+        }),
+      );
+
+      const response = await get(MATCHES).expect(200);
+
+      expect(response.body).toMatchObject({
+        items: [
+          {
+            runes: null,
+            spells: [],
+          },
+        ],
+      });
     });
   });
 
-  it.each([LEAGUE, MATCHES])('answers 404 to %s without an account', async (path) => {
+  describe('a match and its players', () => {
+    const ID = 'EUW1_1';
+    const DETAIL = `${MATCHES}/${ID}`;
+    const RIVAL = `${DETAIL}/participants/2`;
+    const RIVAL_PUUID = 'rival-puuid';
+    const rivalIds = idsPath(RIVAL_PUUID);
+
+    beforeEach(async () => {
+      await linked();
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: {
+            participants: [
+              participant(PUUID, { roleBoundItem: 3006 }),
+              participant(RIVAL_PUUID, {
+                teamId: 200,
+                win: false,
+              }),
+              participant('hidden-puuid', {
+                riotIdGameName: '',
+                riotIdTagline: '',
+              }),
+              participant('BOT', { teamId: 200 }),
+            ],
+          },
+        }),
+      );
+    });
+
+    it('shows everyone who played, and hides whom the game hides', async () => {
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({
+        id: ID,
+        queueId: 420,
+        durationSeconds: 1800,
+        startedAt: '2026-12-01T10:00:00.000Z',
+        participants: [
+          {
+            number: 1,
+            team: 100,
+            isYou: true,
+            riotId: {
+              gameName: `Name of ${PUUID}`,
+              tagLine: 'EUW',
+            },
+            champion: { id: 'Ahri' },
+            damage: 24_500,
+            gold: 13_200,
+            items: [
+              { id: 3089 },
+              { id: 1001 },
+              {
+                id: 3006,
+                name: 'Greaves',
+              },
+              {
+                id: 3340,
+                name: null,
+              },
+            ],
+          },
+          {
+            number: 2,
+            team: 200,
+            isYou: false,
+            win: false,
+          },
+          {
+            number: 3,
+            riotId: null,
+          },
+          {
+            number: 4,
+            riotId: null,
+          },
+        ],
+      });
+      expect(JSON.stringify(response.body)).not.toMatch(LEAKED_ID);
+    });
+
+    it('adds what each player did, the objectives and the bans', async () => {
+      const objective = (kills: number) => ({
+        first: false,
+        kills,
+      });
+      const team = (teamId: number, bans: number[]) => ({
+        teamId,
+        win: teamId === 100,
+        objectives: {
+          champion: objective(20),
+          inhibitor: objective(1),
+          tower: objective(9),
+          dragon: objective(3),
+          baron: objective(1),
+          riftHerald: objective(1),
+          horde: objective(3),
+        },
+        bans: bans.map((championId) => ({
+          championId,
+          pickTurn: 1,
+        })),
+      });
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: {
+            participants: [
+              participant(PUUID, {
+                champLevel: 16,
+                summoner1Id: 4,
+                summoner2Id: 21,
+                perks: {
+                  styles: [
+                    {
+                      description: 'primaryStyle',
+                      style: 8100,
+                      selections: [8112, 8139, 9999, 9998].map((perk) => ({ perk })),
+                    },
+                    {
+                      description: 'subStyle',
+                      style: 8300,
+                      selections: [8304, 8345].map((perk) => ({ perk })),
+                    },
+                  ],
+                },
+                largestMultiKill: 3,
+                visionScore: 31,
+                wardsPlaced: 12,
+                wardsKilled: 5,
+                detectorWardsPlaced: 4,
+                totalDamageTaken: 22_000,
+              }),
+              participant(RIVAL_PUUID, { teamId: 200 }),
+            ],
+            teams: [team(100, [1, -1, 999]), team(200, [])],
+          },
+        }),
+      );
+
+      const response = await get(DETAIL).expect(200);
+
+      const objectives = {
+        towers: 9,
+        dragons: 3,
+        barons: 1,
+        heralds: 1,
+        voidgrubs: 3,
+        atakhan: null,
+      };
+      expect(response.body).toMatchObject({
+        participants: [
+          {
+            level: 16,
+            spells: [{ name: 'Flash' }, { name: 'Barrier' }],
+            runes: {
+              primary: {
+                style: { name: 'Domination' },
+                selections: [
+                  { name: 'Electrocute' },
+                  { name: 'Taste of Blood' },
+                  { id: 9999 },
+                  { id: 9998 },
+                ],
+              },
+              secondary: {
+                style: {
+                  id: 8300,
+                  name: null,
+                  imageUrl: null,
+                },
+                selections: [{ id: 8304 }, { id: 8345 }],
+              },
+            },
+            visionScore: 31,
+            wardsPlaced: 12,
+            wardsKilled: 5,
+            controlWards: 4,
+            damageTaken: 22_000,
+            largestMultiKill: 3,
+          },
+          {
+            level: null,
+            spells: [],
+            runes: null,
+            visionScore: null,
+            wardsPlaced: null,
+            wardsKilled: null,
+            controlWards: null,
+            damageTaken: null,
+            largestMultiKill: null,
+          },
+        ],
+        teams: [
+          {
+            team: 100,
+            objectives,
+            bans: [{ id: 'Annie' }, null],
+          },
+          {
+            team: 200,
+            objectives,
+            bans: [],
+          },
+        ],
+      });
+      expect(JSON.stringify(response.body)).not.toMatch(LEAKED_ID);
+    });
+
+    it('answers a match where Riot sends null instead of leaving a field out', async () => {
+      const nothing = {
+        champLevel: null,
+        summoner1Id: null,
+        summoner2Id: null,
+        perks: null,
+        largestMultiKill: null,
+        visionScore: null,
+        wardsPlaced: null,
+        wardsKilled: null,
+        detectorWardsPlaced: null,
+        totalDamageTaken: null,
+      };
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: { teams: null },
+          player: nothing,
+        }),
+      );
+
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({
+        teams: null,
+        participants: [
+          {},
+          {
+            level: null,
+            spells: [],
+            runes: null,
+            visionScore: null,
+            damageTaken: null,
+          },
+        ],
+      });
+    });
+
+    it('keeps in the own list a match where the game hid the user', async () => {
+      riot.reply(idsPath(), { body: [ID] });
+      riot.reply(matchPath(ID), match(ID, { player: { riotIdGameName: '' } }));
+
+      const response = await get(MATCHES).expect(200);
+
+      expect(idsOf(response)).toEqual([ID]);
+    });
+
+    it('leaves out of the list of a rival the matches where the game hid them', async () => {
+      riot.reply(rivalIds, { body: ['R1', 'R2'] });
+      riot.reply(
+        matchPath('R1'),
+        match('R1', {
+          puuid: RIVAL_PUUID,
+          player: { riotIdGameName: '' },
+        }),
+      );
+      riot.reply(matchPath('R2'), match('R2', { puuid: RIVAL_PUUID }));
+
+      const response = await get(`${RIVAL}/matches`).expect(200);
+
+      expect(idsOf(response)).toEqual(['R2']);
+    });
+
+    it.each([
+      ['leaves them out', undefined],
+      ['describes only one of the teams', [{ teamId: 100 }]],
+      ['sends a team without objectives', [{ teamId: 100 }, { teamId: 200 }]],
+    ])('has no teams when Riot %s', async (_case, teams) => {
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: {
+            participants: [participant(PUUID), participant(RIVAL_PUUID, { teamId: 200 })],
+            teams,
+          },
+        }),
+      );
+
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({ teams: null });
+    });
+
+    it('tells the teams of Arena apart', async () => {
+      riot.reply(
+        matchPath(ID),
+        match(ID, {
+          info: { queueId: 1700 },
+          player: { playerSubteamId: 5 },
+        }),
+      );
+
+      const response = await get(DETAIL).expect(200);
+
+      expect(response.body).toMatchObject({
+        participants: [{ team: 100 }, { team: 5 }],
+        teams: null,
+      });
+    });
+
+    it('downloads a match once an hour', async () => {
+      await get(DETAIL).expect(200);
+      await get(DETAIL).expect(200);
+      expect(paths()).toEqual([matchPath(ID)]);
+
+      pass(3600);
+      await logInAgain();
+      await get(DETAIL).expect(200);
+      expect(paths()).toHaveLength(2);
+    });
+
+    it.each<[string, RiotReply]>([
+      ['does not exist', { status: 404 }],
+      ['is a custom game', match(ID, { info: { queueId: 0 } })],
+      [
+        'is a custom game with its own queue',
+        match(ID, {
+          info: {
+            queueId: 3100,
+            gameType: 'CUSTOM_GAME',
+          },
+        }),
+      ],
+      ['was played by others', match(ID, { puuid: 'not-the-player' })],
+    ])('answers the same 404 when the match %s', async (_case, reply) => {
+      riot.reply(matchPath(ID), reply);
+
+      for (const path of [DETAIL, RIVAL, `${RIVAL}/matches`]) {
+        const response = await get(path).expect(404);
+        expect(response.body).toMatchObject({ code: 'match_not_found' });
+      }
+    });
+
+    it('finds a match that Riot was not ready to serve', async () => {
+      riot.reply(matchPath(ID), { status: 404 }, match(ID));
+
+      await get(DETAIL).expect(404);
+      await get(DETAIL).expect(200);
+    });
+
+    it('asks for the rank where the match was played', async () => {
+      riotHasPlayer(PUUID, NAME, 'eun1');
+      await link({ platform: 'eun1' }).expect(204);
+      riot.reply(leaguePath(RIVAL_PUUID), { body: [entry('RANKED_SOLO_5x5')] });
+
+      const response = await get(RIVAL).expect(200);
+
+      expect(response.body).toMatchObject({ league: [{ tier: 'GOLD' }] });
+    });
+
+    it('does not send Riot an id that cannot be a match', async () => {
+      const response = await get(`${MATCHES}/${encodeURIComponent('../x')}`).expect(404);
+
+      expect(response.body).toMatchObject({ code: 'match_not_found' });
+      expect(riot.requests).toEqual([]);
+    });
+
+    it('stops showing it when another account is linked', async () => {
+      await get(DETAIL).expect(200);
+      riotHasPlayer('other-puuid', 'Other');
+      await link({ gameName: 'Other' }).expect(204);
+
+      await get(DETAIL).expect(404);
+    });
+
+    it('shows the rank of a rival', async () => {
+      riot.reply(leaguePath(RIVAL_PUUID), { body: [entry('RANKED_SOLO_5x5')] });
+
+      const response = await get(RIVAL).expect(200);
+
+      expect(response.body).toEqual({
+        riotId: {
+          gameName: `Name of ${RIVAL_PUUID}`,
+          tagLine: 'EUW',
+        },
+        league: [
+          {
+            queue: 'SOLO',
+            tier: 'GOLD',
+            division: 'II',
+            points: 40,
+            wins: 10,
+            losses: 8,
+          },
+        ],
+      });
+    });
+
+    it('shows the matches of a rival, with everyone and the rival as their owner', async () => {
+      riot.reply(rivalIds, { body: ['R1', 'custom'] });
+      riot.reply(
+        matchPath('R1'),
+        match('R1', {
+          puuid: RIVAL_PUUID,
+          player: { kills: 21 },
+        }),
+      );
+      riot.reply(
+        matchPath('custom'),
+        match('custom', {
+          puuid: RIVAL_PUUID,
+          info: { queueId: 0 },
+        }),
+      );
+
+      const response = await get(`${RIVAL}/matches`).expect(200);
+
+      expect(response.body).toMatchObject({
+        items: [
+          {
+            id: 'R1',
+            kills: 21,
+          },
+        ],
+        page: 1,
+        pageSize: 5,
+      });
+      expect(response.body).toMatchObject({
+        items: [{ lineup: [{ isOwner: false }, { isOwner: true }] }],
+      });
+      expect(idsOf(response)).toEqual(['R1']);
+      expect(JSON.stringify(response.body)).not.toMatch(LEAKED_ID);
+    });
+
+    it.each([
+      ['hidden', 3],
+      ['a bot', 4],
+      ['missing', 5],
+      ['not a number', 'x'],
+    ])('answers 404 to a player that is %s', async (_case, number) => {
+      for (const path of ['', '/matches']) {
+        const response = await get(`${DETAIL}/participants/${number}${path}`).expect(404);
+        expect(response.body).toMatchObject({ code: 'participant_not_found' });
+      }
+      expect(paths()).toEqual([matchPath(ID)]);
+    });
+
+    it('rejects a page of a rival that is not valid', async () => {
+      await get(`${RIVAL}/matches?pageSize=11`).expect(400);
+
+      expect(riot.requests).toEqual([]);
+    });
+
+    it('answers 503 when Riot fails', async () => {
+      riot.reply(leaguePath(RIVAL_PUUID), { status: 403 });
+      riot.reply(rivalIds, { status: 403 });
+
+      await get(RIVAL).expect(503);
+      await get(`${RIVAL}/matches`).expect(503);
+    });
+
+    it.each([DETAIL, RIVAL, `${RIVAL}/matches`])('needs a token for %s', async (path) => {
+      await server().get(path).expect(401);
+    });
+  });
+
+  it.each([
+    LEAGUE,
+    MATCHES,
+    `${MATCHES}/EUW1_1`,
+    `${MATCHES}/EUW1_1/participants/2`,
+    `${MATCHES}/EUW1_1/participants/2/matches`,
+  ])('answers 404 to %s without an account', async (path) => {
     const response = await get(path).expect(404);
 
     expect(response.body).toMatchObject({ code: 'riot_account_not_linked' });
@@ -787,6 +1346,9 @@ describe('Player', () => {
       ['linking', () => link()],
       ['the league', () => get(LEAGUE)],
       ['the matches', () => get(MATCHES)],
+      ['a match', () => get(`${MATCHES}/EUW1_1`)],
+      ['a rival', () => get(`${MATCHES}/EUW1_1/participants/2`)],
+      ['the matches of a rival', () => get(`${MATCHES}/EUW1_1/participants/2/matches`)],
     ])('limits %s', async (_case, send) => {
       await send();
 

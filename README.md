@@ -41,7 +41,8 @@ A random build is one champion, one pair of boots and five different legendary i
     "name": "Swain",
     "title": "the Noxian Grand General",
     "tags": ["Mage", "Support"],
-    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Swain.png"
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Swain.png",
+    "portraitUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Swain_0.jpg"
   },
   "boots": {
     "id": 3020,
@@ -64,35 +65,38 @@ A random build is one champion, one pair of boots and five different legendary i
 
 Paths are relative to `/api/v1`, except the health checks.
 
-| Method | Path                                | Access          | Purpose                                                  |
-| ------ | ----------------------------------- | --------------- | -------------------------------------------------------- |
-| POST   | `/auth/register`                    | public          | Create a user                                            |
-| POST   | `/auth/login`                       | public          | Open a session                                           |
-| POST   | `/auth/refresh`                     | public          | Rotate the pair of tokens                                |
-| POST   | `/auth/logout`                      | token           | Revoke the session                                       |
-| GET    | `/users/me`                         | token           | Current user                                             |
-| GET    | `/champions`                        | public          | List by `tag` and `search`, with `page` and `pageSize`   |
-| GET    | `/champions/:id`                    | public          | Lore, stats, tips and skins                              |
-| GET    | `/random-build`                     | public          | Random champion, boots and items; optional `tag`         |
-| GET    | `/champion-rotation`                | public          | This week's free champions                               |
-| GET    | `/users/me/favourite-champions`     | token           | Favourites, newest first                                 |
-| PUT    | `/users/me/favourite-champions/:id` | token           | Add a favourite                                          |
-| DELETE | `/users/me/favourite-champions/:id` | token           | Remove a favourite                                       |
-| PUT    | `/users/me/riot-account`            | token           | Link a Riot ID, or replace it                            |
-| GET    | `/users/me/riot-account`            | token           | The linked account                                       |
-| DELETE | `/users/me/riot-account`            | token           | Unlink it and delete its matches                         |
-| GET    | `/users/me/riot-account/league`     | token           | Solo and flex rank                                       |
-| GET    | `/users/me/riot-account/matches`    | token           | Recent matches by `type`, with `page` and `pageSize`     |
-| GET    | `/posts`                            | public          | Newest first, by `championId`, with `cursor` and `limit` |
-| GET    | `/posts/:id`                        | public          | One post, with its build                                 |
-| POST   | `/posts`                            | token           | Publish a post, with or without a build                  |
-| PUT    | `/posts/:id`                        | author          | Replace its content                                      |
-| DELETE | `/posts/:id`                        | author or admin | Delete it with its comments                              |
-| GET    | `/posts/:id/comments`               | public          | Oldest first, with `cursor` and `limit`                  |
-| POST   | `/posts/:id/comments`               | token           | Comment on a post                                        |
-| DELETE | `/comments/:id`                     | author or admin | Delete a comment                                         |
-| GET    | `/health/live`                      | public          | The process is running                                   |
-| GET    | `/health/ready`                     | public          | The database answers (503 if not)                        |
+| Method | Path                                                                   | Access          | Purpose                                                  |
+| ------ | ---------------------------------------------------------------------- | --------------- | -------------------------------------------------------- |
+| POST   | `/auth/register`                                                       | public          | Create a user                                            |
+| POST   | `/auth/login`                                                          | public          | Open a session                                           |
+| POST   | `/auth/refresh`                                                        | public          | Rotate the pair of tokens                                |
+| POST   | `/auth/logout`                                                         | token           | Revoke the session                                       |
+| GET    | `/users/me`                                                            | token           | Current user                                             |
+| GET    | `/champions`                                                           | public          | List by `tag` and `search`, with `page` and `pageSize`   |
+| GET    | `/champions/:id`                                                       | public          | Lore, stats, tips and skins                              |
+| GET    | `/random-build`                                                        | public          | Random champion, boots and items; optional `tag`         |
+| GET    | `/champion-rotation`                                                   | public          | This week's free champions                               |
+| GET    | `/users/me/favourite-champions`                                        | token           | Favourites, newest first                                 |
+| PUT    | `/users/me/favourite-champions/:id`                                    | token           | Add a favourite                                          |
+| DELETE | `/users/me/favourite-champions/:id`                                    | token           | Remove a favourite                                       |
+| PUT    | `/users/me/riot-account`                                               | token           | Link a Riot ID, or replace it                            |
+| GET    | `/users/me/riot-account`                                               | token           | The linked account                                       |
+| DELETE | `/users/me/riot-account`                                               | token           | Unlink it                                                |
+| GET    | `/users/me/riot-account/league`                                        | token           | Solo and flex rank                                       |
+| GET    | `/users/me/riot-account/matches`                                       | token           | Recent matches by `type`, with both teams, paginated     |
+| GET    | `/users/me/riot-account/matches/:matchId`                              | token           | One match, its players and both teams                    |
+| GET    | `/users/me/riot-account/matches/:matchId/participants/:number`         | token           | Riot ID and rank of one of its players                   |
+| GET    | `/users/me/riot-account/matches/:matchId/participants/:number/matches` | token           | Recent matches of that player                            |
+| GET    | `/posts`                                                               | public          | Newest first, by `championId`, with `cursor` and `limit` |
+| GET    | `/posts/:id`                                                           | public          | One post, with its build                                 |
+| POST   | `/posts`                                                               | token           | Publish a post, with or without a build                  |
+| PUT    | `/posts/:id`                                                           | author          | Replace its content                                      |
+| DELETE | `/posts/:id`                                                           | author or admin | Delete it with its comments                              |
+| GET    | `/posts/:id/comments`                                                  | public          | Oldest first, with `cursor` and `limit`                  |
+| POST   | `/posts/:id/comments`                                                  | token           | Comment on a post                                        |
+| DELETE | `/comments/:id`                                                        | author or admin | Delete a comment                                         |
+| GET    | `/health/live`                                                         | public          | The process is running                                   |
+| GET    | `/health/ready`                                                        | public          | The database answers (503 if not)                        |
 
 Errors are [problem documents](https://www.rfc-editor.org/rfc/rfc9457) with a stable `code`:
 
@@ -161,10 +165,10 @@ erDiagram
   posts ||--o{ comments : receives
   users ||--o{ comments : writes
   users ||--o| riot_accounts : links
-  riot_accounts ||--o{ player_matches : played
 ```
 
-One more table stands alone: `catalog_sync`, a single row with the synchronised version.
+Three more tables stand alone: `summoner_spells`, `runes` and `catalog_sync`, a single row with the
+synchronised version. Matches are not stored.
 The schema only changes through [migrations](src/database/migrations).
 
 ## Decisions and trade-offs
@@ -195,16 +199,20 @@ The schema only changes through [migrations](src/database/migrations).
   stored.
 - **Logout does not invalidate access tokens.** They are not looked up in the database, so one stays
   valid until it expires, at most 15 minutes later.
-- **The rate limit lives in memory.** It is only correct for a single instance, and behind a reverse
-  proxy it would need that proxy to be trusted to see client addresses.
+- **The rate limit lives in memory.** It is only correct for a single instance.
+- **Proxies are not trusted by default.** Behind a reverse proxy every client would share one address, and
+  so one rate limit. `TRUST_PROXY_HOPS` says how many proxies to trust. It must match the real number, and
+  the API must only be reachable through them: otherwise clients could choose their own address.
 
 ### Champions
 
 - **The catalogue is a local copy.** Requests never wait for Riot, and the API keeps working when Riot
-  is down. The cost is running `sync` after each patch.
+  is down. The cost is running `sync` after each patch, and after an upgrade that adds to the catalogue:
+  until then, summoner spells and runes have no name or image.
 - **A synchronisation is all or nothing.** It downloads and validates everything before opening the
   transaction, and two at once do not overlap. Champions are never deleted, because they may be
-  someone's favourite; items that disappear are no longer used in builds.
+  someone's favourite, and neither are summoner spells or runes, which old matches use; items that
+  disappear are no longer used in builds.
 - **Which items a build can use is a deduction.** Data Dragon mixes in items from other game modes
   without documenting how to tell them apart. [The rule](src/champion/domain/entity/item.entity.ts) lives in
   one place.
@@ -229,15 +237,27 @@ The schema only changes through [migrations](src/database/migrations).
 
 - **A linked account is not proof of ownership.** That takes Riot's own sign-in, which is only given to approved
   products. So only the user who linked it can see it, and two users can link the same one.
-- **Finished matches are stored.** They never change, so each one is downloaded once and saved as it arrives: a
-  failure half way does not waste the others. A page of five costs six calls the first time and one afterwards.
+- **Other players are only reached through a match played with them.** There is no player search, and no answer
+  carries Riot's internal identifiers. What is shown of them stays in memory for at most an hour and is never saved.
+- **Players that the game hides stay hidden**, and custom games are never shown: Riot asks for both. A match
+  where a rival was hidden is left out of their list, as it would tell who they were, so a page of a rival can
+  bring fewer matches than asked.
+- **Items may have no name.** The catalogue only keeps what a build can use, but every item has its picture.
+- **Matches are cached in memory, not stored.** A match never changes and carries data of ten people, so it is
+  kept for an hour, up to 500 of them, and nothing of other players reaches the database. A page of five costs
+  six calls to Riot the first time and one while cached. The cost: after a restart or an hour it costs six again,
+  and a development key allows 100 calls every two minutes.
+- **One request brings a whole page.** Each match carries both teams, so a client does not need one call per
+  match. [The match](src/player/domain/value-object/finished-match.value-object.ts) works out the kill
+  participation and what its owner did better than anyone, without sending the numbers of the others.
+- **What Riot leaves out is `null`.** Old matches and odd modes miss fields: they are answered without them
+  rather than with a made up zero. Arena has no `teams`, as Riot does not describe its subteams.
+- **No score and no MVP.** Riot forbids alternatives to its ranking, and a score per match could be one.
 - **League and rotation are cached in memory**, for a minute and an hour. Requests that arrive together share
   one call, and failures are not kept.
 - **Riot's limits are respected.** [The wrapper](src/shared/infrastructure/wrapper/riot-wrapper.ts) retries once
   after a network or server error, never after a refusal. When Riot answers 429 it stops calling that host for as
   long as Riot asks, and the API answers 503 with `Retry-After`.
-- **Matches cannot end up under another account.** Their foreign key includes the player, so switching accounts
-  during a download fails instead of mixing them.
 
 ## Tests
 
@@ -281,6 +301,7 @@ The environment is validated at startup: a missing or invalid variable stops the
 | `JWT_SECRET`                    | required                              | At least 32 characters. Change the example value            |
 | `JWT_ISSUER`, `JWT_AUDIENCE`    | `random-legends-api`                  | Checked on every access token                               |
 | `AUTH_RATE_LIMIT`               | `10`                                  | Requests per minute and IP on register, login and refresh   |
+| `TRUST_PROXY_HOPS`              | `0`                                   | Reverse proxies in front of the API, from 0 to 5            |
 | `DATA_DRAGON_URL`               | `https://ddragon.leagueoflegends.com` | Source of the catalogue and its images                      |
 | `RIOT_API_KEY`                  | none                                  | Optional. Riot account and champion rotation                |
 | `RIOT_API_URL`                  | `https://{host}.api.riotgames.com`    | `{host}` is replaced by a platform or a region              |

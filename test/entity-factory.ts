@@ -5,7 +5,12 @@ import type { CatalogEntries } from '#champion/domain/repository/catalog.reposit
 import { Comment } from '#community/domain/entity/comment.entity';
 import type { PostRecord } from '#community/domain/repository/post.repository';
 import type { Actor } from '#community/domain/value-object/actor.value-object';
-import type { PlayedMatch } from '#player/domain/entity/player-match.entity';
+import {
+  FinishedMatch,
+  type FinishedMatchProps,
+  type MatchParticipant,
+  type MatchTeam,
+} from '#player/domain/value-object/finished-match.value-object';
 import { RiotAccount } from '#player/domain/entity/riot-account.entity';
 import { RiotPlatform } from '#player/domain/enum/riot-platform.enum';
 import { Session } from '#user/domain/entity/session.entity';
@@ -143,10 +148,15 @@ export const getARiotAccount = (): RiotAccount =>
     now: new Date('2026-01-01T00:00:00.000Z'),
   });
 
-export const getAPlayedMatch = (id: string, overrides: Partial<PlayedMatch> = {}): PlayedMatch => ({
-  id,
+export const getAParticipant = (overrides: Partial<MatchParticipant> = {}): MatchParticipant => ({
+  number: 1,
+  puuid: 'puuid-1',
+  team: 100,
+  riotId: {
+    gameName: 'Faker',
+    tagLine: 'KR1',
+  },
   championKey: 103,
-  queueId: 420,
   position: 'MIDDLE',
   win: true,
   remake: false,
@@ -154,8 +164,59 @@ export const getAPlayedMatch = (id: string, overrides: Partial<PlayedMatch> = {}
   deaths: 2,
   assists: 3,
   minions: 150,
+  damage: 20_000,
+  gold: 12_000,
   itemIds: [1001],
-  durationSeconds: 1800,
-  startedAt: new Date('2026-01-01T00:00:00.000Z'),
+  spellIds: [4],
+  runes: null,
+  level: 18,
+  largestMultiKill: 1,
+  visionScore: 20,
+  wardsPlaced: 8,
+  wardsKilled: 2,
+  controlWards: 1,
+  damageTaken: 15_000,
   ...overrides,
 });
+
+export const getATeam = (team: number, overrides: Partial<MatchTeam> = {}): MatchTeam => ({
+  team,
+  objectives: {
+    towers: 9,
+    dragons: 3,
+    barons: 1,
+    heralds: 1,
+    voidgrubs: 3,
+    atakhan: null,
+  },
+  banKeys: [],
+  ...overrides,
+});
+
+export const getAFinishedMatch = (overrides: Partial<FinishedMatchProps> = {}): FinishedMatch =>
+  FinishedMatch.create({
+    id: 'EUW1_1',
+    queueId: 420,
+    durationSeconds: 1800,
+    startedAt: new Date('2026-01-01T00:00:00.000Z'),
+    participants: [
+      getAParticipant(),
+      getAParticipant({
+        number: 2,
+        puuid: 'puuid-2',
+        team: 200,
+        riotId: {
+          gameName: 'Rival',
+          tagLine: 'EUW',
+        },
+        win: false,
+      }),
+      getAParticipant({
+        number: 3,
+        puuid: 'puuid-3',
+        riotId: null,
+      }),
+    ],
+    teams: [getATeam(100), getATeam(200)],
+    ...overrides,
+  });
